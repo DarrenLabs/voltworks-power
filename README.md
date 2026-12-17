@@ -65,9 +65,6 @@ No modes. The old Place / Wire / Operate switch is gone; everything is direct ma
 - **Short-circuit card** applies the IEC 60909 voltage factor `c = 1.10` (`Ik″ = c · Isc`) plus peak `Ip ≈ 2.55 · Ik″` (κ = 1.8, LV). Under ANSI it reports symmetrical `Ik` plus momentary duty `×1.15`.
 - The two cards therefore differ by the `c` factor by design (e.g. 28.87 kA un-factored vs 31.75 kA IEC for 1000 kVA / 5% / 0.4 kV).
 
-## Deploy
-
-Local `main` pushes to remote `main` (`git push origin main`). Pages rebuilds in about 1-2 min. Verify live with: `curl -s https://voltworks-power.pages.dev/ | grep -c vwRestore` (expect 2).
 
 ## Recent work
 
@@ -81,3 +78,6 @@ Local `main` pushes to remote `main` (`git push origin main`). Pages rebuilds in
 - **Arc Flash (IEEE 1584-2018):** arcing current (full + reduced), enclosure size correction, incident energy, arc-flash boundary, NFPA 70E PPE category, equipment presets. Validated against the reference implementation on the IEEE Annex D MV and LV examples.
 - **Modules added:** Power Flow (Newton-Raphson), Motor Starting, Cable SC Withstand, PF Correction. Load flow verified against `pandapower`.
 - **Correctness pass:** transformer fault current now derives from the transformer's own kVA/%Z/secondary kV (it was using the 100 MVA system base, about 3.6x too high); report generation no longer throws under the default IEC fault standard; SLD canvas persists across refresh.
+## Support
+
+VoltWorks Power is maintained by Darren Labs. Use [GitHub Issues](https://github.com/DarthSandD/voltworks-power/issues) for bugs and feature requests. For Darren Labs projects and contact routes, see [darrenlabs.pages.dev](https://darrenlabs.pages.dev/).
