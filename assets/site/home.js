@@ -43,8 +43,8 @@ function make3D(){
   }
 
   // Camera: p=0 looks straight down at the drawing, p=1 is the 3D view
-  const HOME={az:-24,el:19};let az=HOME.az,el=HOME.el,p=1,dirty=true,drag=null,sway=!reduced,swayT=0,inView=true,anim=null,W=1,H=1,dist=60;
-  const tgt=new T.Vector3(-1.35,2.5,0),C=[];[-15.2,14.6].forEach(x=>[[0,-3],[0,3.2]].forEach(([y,z])=>C.push(new T.Vector3(x,y,z))));C.push(new T.Vector3(-13,6.7,-3),new T.Vector3(-13,6.7,3),new T.Vector3(10.5,5.6,-1.5),new T.Vector3(10.5,5.6,1.5));
+  const HOME={az:26,el:17};let az=HOME.az,el=HOME.el,p=1,dirty=true,drag=null,sway=!reduced,swayT=0,inView=true,anim=null,W=1,H=1,dist=60;
+  const tgt=new T.Vector3(1.2,2.9,0),C=[[-13.6,5.9,-3],[-13.6,5.9,3],[-12,0,3.4],[15.5,0,3.7],[17.8,.4,1.2],[15.3,0,-3.6],[11,7,-1.6],[12.5,6.9,-1.6]].map(v=>new T.Vector3(...v));
   const pos=(a,e,d,t)=>{const A=a*Math.PI/180,E=e*Math.PI/180;return new T.Vector3(Math.sin(A)*Math.cos(E),Math.sin(E),Math.cos(A)*Math.cos(E)).multiplyScalar(d).add(t)};
   function fits(d){cam.position.copy(pos(HOME.az,HOME.el,d,tgt));cam.lookAt(tgt);cam.updateMatrixWorld();cam.updateProjectionMatrix();const v=new T.Vector3();return C.every(c=>{v.copy(c).project(cam);return Math.abs(v.x)<.93&&Math.abs(v.y)<.97})}
   function resize(){W=stage.clientWidth;H=stage.clientHeight;if(!W||!H)return;renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));renderer.setSize(W,H,false);cam.aspect=W/H;cam.updateProjectionMatrix();
@@ -53,7 +53,7 @@ function make3D(){
     const art=artSize(),dTop=(art.h?H/art.h:1.06)*sh/(2*Math.tan(cam.fov*Math.PI/360)),q=ease(clamp(p));
     const t=new T.Vector3(lerp(S.CX,tgt.x,q),lerp(0,tgt.y,q),lerp(sz,tgt.z,q));
     cam.position.copy(pos(lerp(0,az+Math.sin(swayT)*5,q),lerp(89.95,el,q),lerp(dTop,dist,q),t));cam.lookAt(t);cam.updateMatrixWorld();
-    EQ.forEach((e,i)=>{const s=smooth(clamp((p-.3-i*.045)/.36));const g=bay.items[e.id].g;g.visible=s>0;g.scale.set(1,Math.max(s,.001),1)});
+    EQ.forEach((e,i)=>{const s=smooth(clamp((p-.3-i*.045)/.36));const g=bay.items[e.id].g;g.visible=s>0;g.scale.set(1,Math.max(s,.001),1);const it=bay.items[e.id];g.position.x=lerp(it.dx,it.hx,smooth(clamp((p-.45)/.45)))});
     const c=smooth(clamp((p-.88)/.12));bay.conductors.visible=c>0;bay.shared.line.transparent=c<1;bay.shared.line.opacity=c;
     floor.material.opacity=1-smooth(clamp((p-.62)/.36));floor.visible=floor.material.opacity>0;
   }

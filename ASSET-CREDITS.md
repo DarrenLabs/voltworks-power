@@ -1,9 +1,15 @@
 # VoltWorks Plant Walk asset credits
 
+## plant-walk/ textures, CC0 1.0 (Poly Haven)
+Source: https://polyhaven.com. No credit required; listed for the record.
+Resized and compressed: concrete_floor_02, concrete_wall_008,
+worn_corrugated_iron, kloofendal_48d_partly_cloudy_puresky.
+All models in plant-walk/ are original geometry built in code.
+
 ## Vinish substation models, CC BY 4.0
 Source: https://vinish.dev/free-3d-models/power-lines-and-substations
 Licence: Creative Commons Attribution 4.0. Commercial use allowed with credit.
-Credit shown in the walk4 and walk5 page footers. Models were scaled and
+Credit shown in the walk4 and walk5-legacy page footers. Models were scaled and
 placed to fit the VoltWorks graph; no other changes.
 
 - Substation Power Transformer by vinish.dev, CC BY 4.0. Used for T1, T2.

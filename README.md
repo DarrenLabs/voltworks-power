@@ -6,7 +6,7 @@
 
 Live site: https://voltworks-power.pages.dev/. `index.html` is the home page: a 3D substation bay tied to its single-line diagram. The calculators live in `calculators.html`; old `index.html#sec-...` links redirect there.
 
-Plant Walk: open `walk.html` for the full-screen 3D substation walk (search, X-Ray route, Tour, Step Inside). `walk6.html` is the newer 66 kV Bay 1 hero proof, kept separate until it earns promotion. Asset credits are in `ASSET-CREDITS.md`.
+Plant Walk: `plant-walk/` is the full-screen 3D substation (X-Ray routes, drawing, live data, tour). `plant-walk/?enter` plays the opening first. `kit.js` holds materials and builders, `site.js` the plant layout, `world.js` the renderer, `app.js` the behaviour. Older versions stay as `walk5-legacy.html` and `walk6-legacy.html`; their old addresses redirect. Asset credits are in `ASSET-CREDITS.md`.
 
 `calculators.html` is a single-file electrical calculator suite for power-systems engineers: system base (per-unit), feeder voltage drop, transformer sizing and fault level, LV cable sizing, short-circuit at bus, design-standard selector (IEC / ANSI / IEEE), Newton-Raphson power flow, motor-starting voltage dip, cable short-circuit withstand, power-factor correction, arc-flash hazard (IEEE 1584-2018), a live load-study slider, an SLD canvas builder, a 3D substation viewer (with a live 3D mirror of the SLD canvas and per-card mini 3D previews), and a generated engineering report. No build step, no backend. The only external load is the Three.js CDN for the 3D views; if it is blocked, the 3D panels show a fallback message and everything else keeps working.
 

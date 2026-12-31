@@ -107,3 +107,26 @@ html footer .sc-links{justify-content:center}html footer .site-credit p,html foo
   html .fg :is(input,select){font-size:16px;height:42px}
 }
 @media print{html .app>header,.theme-switch{display:none}}
+
+/* 3D Substation and Substation Map: same column, heading and card shape as every other section */
+html :is(section#sec-3d,section#sec-map){width:auto;max-width:none;margin:44px 0 0;padding:0;scroll-margin-top:150px;contain:none;overflow:visible!important}
+html section#sec-3d .sec-head{max-width:none;margin:0 0 8px;padding:0}
+html section#sec-3d .sec-head h2{font:550 28px/1.05 var(--display,"DM Sans"),system-ui,sans-serif;font-family:"DM Sans",system-ui,sans-serif;letter-spacing:-.045em;text-transform:none}
+html section#sec-3d .sec-head .num{font-size:12px;font-weight:500;letter-spacing:0;padding:3px 9px}
+html section#sec-3d .vw3d-wrap{height:clamp(460px,66vh,640px);min-height:0;margin:14px 0 0;clip-path:none;border:1px solid var(--border);border-radius:14px;background:#0a1b26;box-shadow:none}
+html section#sec-3d .ph138{justify-content:flex-end;align-items:flex-start;gap:8px;padding:28px;text-align:left;color:#f7fbfd;background:linear-gradient(180deg,rgba(5,16,24,0) 35%,rgba(5,16,24,.86)),url(walk-poster.jpg) center/cover no-repeat;border-radius:inherit}
+html section#sec-3d .ph138 h3{font:560 24px/1.15 "DM Sans",system-ui,sans-serif;letter-spacing:-.035em;color:inherit;text-shadow:none}
+html section#sec-3d .ph138 p{color:#dce8ed;font-size:15px}
+html section#sec-3d .ph138 .row138{margin-top:10px;gap:8px;justify-content:flex-start}
+html section#sec-3d .ph138 :is(button,a){min-height:40px;display:inline-flex;align-items:center;padding:0 17px;font:560 14px "DM Sans",system-ui,sans-serif;border-radius:99px;text-decoration:none}
+html section#sec-3d .ph138 button{background:#daf898;border-color:#daf898;color:#10180a}
+html section#sec-3d .ph138 a{background:rgba(9,24,33,.72);border-color:rgba(255,255,255,.28);color:#fff}
+html section#sec-3d .toggle138{top:14px!important;left:14px!important;transform:none;gap:2px;padding:3px;border-radius:10px;background:rgba(9,24,33,.86)}
+html section#sec-3d .toggle138 button{min-height:32px;padding:0 12px;border:0;border-radius:7px;background:transparent;color:#d6e2e7;font:500 13px "DM Sans",system-ui,sans-serif}
+html section#sec-3d .toggle138 button.on{background:#fff;color:#14161a}
+html section#sec-3d[data-embed138="idle"] .toggle138 button.on{background:transparent;color:#d6e2e7}
+html section#sec-3d[data-embed138="loaded"] .toggle138{top:auto!important;bottom:14px!important;left:50%!important;transform:translateX(-50%)}
+html section#sec-3d .load151{background:rgba(5,16,24,.72);font-family:"DM Sans",system-ui,sans-serif}
+html section#sec-3d .load151 .spin151{width:26px;height:26px;border-width:2px;border-top-color:#daf898}
+html section#sec-3d .load151 p{color:#eef5f8;font-weight:500}
+@media(max-width:700px){html section#sec-3d .ph138{padding:18px}html section#sec-3d .vw3d-wrap{height:460px}html section#sec-3d .sec-head{flex-wrap:wrap}}

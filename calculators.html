@@ -1121,7 +1121,7 @@ body.pw-walking .pw-joy{display:block}
 <div class="pw-ui pw-joy" id="pwJoy"><div class="pw-knob" id="pwKnob"></div></div>
 <div class="pw-ui pw-title"><b>VoltWorks Plant Walk</b><span>66/11 kV substation · SLD linked</span></div>
 <div class="pw-ui pw-chrome" id="pwChrome">
-<a class="pw-fullwalk" href="walk5.html" aria-label="Open full-screen Plant Walk">Open full-screen Plant Walk</a><button type="button" id="pw2Sld">SLD</button><button type="button" id="pw2Xray">X-Ray</button><button type="button" id="pw2Tour">Tour 40s</button><button type="button" id="pw2Step">Step inside</button><button type="button" id="pw2Fly">Fly</button><button type="button" id="pw2Home" aria-label="Reset view, stay in this section">Reset view</button><button type="button" id="pw2Hide">Hide UI</button>
+<a class="pw-fullwalk" href="plant-walk/" aria-label="Open full-screen Plant Walk">Open full-screen Plant Walk</a><button type="button" id="pw2Sld">SLD</button><button type="button" id="pw2Xray">X-Ray</button><button type="button" id="pw2Tour">Tour 40s</button><button type="button" id="pw2Step">Step inside</button><button type="button" id="pw2Fly">Fly</button><button type="button" id="pw2Home" aria-label="Reset view, stay in this section">Reset view</button><button type="button" id="pw2Hide">Hide UI</button>
 </div>
 <div class="pw-ui pw-panel pw-sitemap" id="pwSiteMap"><svg viewBox="0 0 180 104" aria-label="Site map"><rect x="6" y="6" width="168" height="92" rx="8" fill="#2a2f36"/><g id="pwMapDots"></g><circle id="pwMapCam" r="5" fill="#d8f26e"/><path id="pwMapCone" fill="rgba(216,242,110,.35)"/></svg><div style="font-size:11px;color:#c9cdd4;margin-top:5px;display:flex;justify-content:space-between"><span>Site map · camera</span><span>N · yard 116 x 72 m</span></div></div>
 <div class="pw-sld" id="pwSld" role="dialog" aria-label="Single line diagram">
@@ -6525,7 +6525,7 @@ window.pw2={openSld:function(){$('pw2Sld').click()},selectTag:selectTag,sldSvg:s
  function loadFrame(){
   if(loaded||mode!=='walk5')return;
   loaded=true;sec.dataset.walk5state='loading';
-  frame.src='walk5.html?embed=1';
+  frame.src='about:blank';
  }
  function unloadFrame(){
   if(!loaded)return;
@@ -6559,9 +6559,9 @@ window.pw2={openSld:function(){$('pw2Sld').click()},selectTag:selectTag,sldSvg:s
  var title=wrap.querySelector('.pw-title span');
  if(title)title.textContent='66/11 kV substation · SLD linked';
  var full=wrap.querySelector('.pw-fullwalk');
- if(full)full.href='walk5.html';
+ if(full)full.href='plant-walk/';
  window.__voltworksEmbedded11={setMode:setMode,load:loadFrame,unload:unloadFrame,
-  scene:'walk5.html?embed=1',lazyRootMargin:'220px',offscreenUnloadSeconds:45,
+  scene:'about:blank',lazyRootMargin:'220px',offscreenUnloadSeconds:45,
   legacyPreserved:true,mainWalkPreserved:true};
  setMode('walk5');
 })();
@@ -6614,7 +6614,7 @@ window.pw2={openSld:function(){$('pw2Sld').click()},selectTag:selectTag,sldSvg:s
    var retry=e.target.closest('[data-embed-retry]');
    var legacy=e.target.closest('[data-embed-legacy]');
    var full=e.target.closest('[data-embed-full]');
-   if(full){window.location.href='walk5.html';return;}
+   if(full){window.location.href='plant-walk/';return;}
    if(legacy){
     var b=sec.querySelector('[data-scene="legacy"]');if(b)b.click();
     loading.style.display='none';clearTimer();return;
@@ -6623,7 +6623,7 @@ window.pw2={openSld:function(){$('pw2Sld').click()},selectTag:selectTag,sldSvg:s
     sec.dataset.walk5state='loading';
     loading.textContent='Loading Walk5 yard';loading.style.display='block';
     frame.removeAttribute('src');
-    requestAnimationFrame(function(){frame.src='walk5.html?embed=1&retry=1';armTimeout();});
+    requestAnimationFrame(function(){frame.src='about:blank';armTimeout();});
    }
   });
  }
@@ -6690,7 +6690,7 @@ window.pw2={openSld:function(){$('pw2Sld').click()},selectTag:selectTag,sldSvg:s
   sec.dataset.walk5LoadReason=reason||'near';
   showLoading13('Loading Walk5 yard');
   frame.loading='eager';
-  frame.src='walk5.html?embed=1&v=13';
+  frame.src='about:blank';
   armTimeout13();
   return true;
  }
@@ -6701,7 +6701,7 @@ window.pw2={openSld:function(){$('pw2Sld').click()},selectTag:selectTag,sldSvg:s
   frame.removeAttribute('src');
   requestAnimationFrame(function(){
    frame.loading='eager';
-   frame.src='walk5.html?embed=1&v=13&retry='+Date.now();
+   frame.src='about:blank'+Date.now();
    armTimeout13();
   });
  }
@@ -6716,7 +6716,7 @@ window.pw2={openSld:function(){$('pw2Sld').click()},selectTag:selectTag,sldSvg:s
  if(loading){
   loading.addEventListener('click',function(e){
    if(e.target.closest('[data-embed-retry13]'))retryFrame13();
-   else if(e.target.closest('[data-embed-full13]'))window.location.href='walk5.html';
+   else if(e.target.closest('[data-embed-full13]'))window.location.href='plant-walk/';
    else if(e.target.closest('[data-embed-legacy13]')){
     var b=sec.querySelector('[data-scene="legacy"]');if(b)b.click();
     hideLoading13();
@@ -6874,7 +6874,7 @@ window.pw2={openSld:function(){$('pw2Sld').click()},selectTag:selectTag,sldSvg:s
  ph.innerHTML='<h3>66/11 kV substation yard</h3>'+
   '<p>The embedded Plant Walk loads when this section is in view, so the calculators above stay fast. Open the full walk any time.</p>'+
   '<div class="row90"><button type="button" data-load90>Load embedded yard</button>'+
-  '<a href="walk5.html">Open full Walk5</a></div>';
+  '<a href="plant-walk/">Open full Walk5</a></div>';
  wrap.appendChild(ph);
  var loaded90=false,unload90=null;
  function load90(reason){
@@ -6885,7 +6885,7 @@ window.pw2={openSld:function(){$('pw2Sld').click()},selectTag:selectTag,sldSvg:s
    if(window.__voltworksEmbedded13&&__voltworksEmbedded13.load)
     __voltworksEmbedded13.load('v90-'+reason);
    else if(frame){sec.dataset.walk5state='loading';
-    frame.loading='lazy';frame.src='walk5.html?embed=1&v=90'}};
+    frame.loading='lazy';frame.src='about:blank'}};
   if('requestIdleCallback' in window)
    requestIdleCallback(go,{timeout:900});
   else setTimeout(go,60)}
@@ -6982,7 +6982,7 @@ window.pw2={openSld:function(){$('pw2Sld').click()},selectTag:selectTag,sldSvg:s
    if(window.__voltworksEmbedded13&&__voltworksEmbedded13.load)
     __voltworksEmbedded13.load('v91-'+reason);
    else if(frame){sec.dataset.walk5state='loading';
-    frame.loading='lazy';frame.src='walk5.html?embed=1&v=91'}
+    frame.loading='lazy';frame.src='about:blank'}
    setTimeout(function(){allow91=false},1200)};
   if('requestIdleCallback' in window)requestIdleCallback(go,{timeout:800});
   else setTimeout(go,50)}
@@ -7073,7 +7073,7 @@ window.pw2={openSld:function(){$('pw2Sld').click()},selectTag:selectTag,sldSvg:s
   ph.innerHTML='<h3>66/11 kV substation yard</h3>'+
    '<p>Load the embedded Plant Walk when you want it, so the calculators and map stay fast. Open the full walk any time.</p>'+
    '<div class="row90"><button type="button" data-load92>Load embedded yard</button>'+
-   '<a href="walk5.html">Open full Walk5</a></div>'+
+   '<a href="plant-walk/">Open full Walk5</a></div>'+
    '<div class="embedStatus92" role="status">Embedded yard parked. Calculators ready.</div>';
  }
  var status92=ph?ph.querySelector('.embedStatus92'):null;
@@ -7094,7 +7094,7 @@ window.pw2={openSld:function(){$('pw2Sld').click()},selectTag:selectTag,sldSvg:s
   setStatus92('Loading embedded yard...');
   var go=function(){
    if(!allow92)return;
-   if(frame){frame.loading='lazy';frame.src='walk5.html?embed=1&v=92'}
+   if(frame){frame.loading='lazy';frame.src='about:blank'}
    clearTimeout(timeout92);
    timeout92=setTimeout(function(){
     if(sec.dataset.walk5state!=='ready'){
@@ -7236,7 +7236,7 @@ window.pw2={openSld:function(){$('pw2Sld').click()},selectTag:selectTag,sldSvg:s
    '<div class="card93"><h3>66/11 kV substation yard</h3>' +
    '<p>Load the embedded Plant Walk when you want it, so the calculators and map stay fast. Open the full walk any time.</p>' +
    '<div class="row90"><button type="button" data-load93>Load embedded yard</button>' +
-   '<a href="walk5.html">Open full Walk5</a></div>' +
+   '<a href="plant-walk/">Open full Walk5</a></div>' +
    '<div class="embedStatus93" role="status">Embedded yard parked. Calculators ready.</div></div>';
  }
  var status93=ph?ph.querySelector('.embedStatus93'):null;
@@ -7254,7 +7254,7 @@ window.pw2={openSld:function(){$('pw2Sld').click()},selectTag:selectTag,sldSvg:s
   if(window.__voltworksEmbedded92&&__voltworksEmbedded92.load)
    __voltworksEmbedded92.load('v93-button');
   else if(frame){sec.dataset.walk5state='loading';
-   frame.loading='lazy';frame.src='walk5.html?embed=1&v=92&v93=1'}
+   frame.loading='lazy';frame.src='about:blank'}
   sync93();
  });
  if(window.MutationObserver){
@@ -7342,7 +7342,7 @@ window.pw2={openSld:function(){$('pw2Sld').click()},selectTag:selectTag,sldSvg:s
   setStatus94('Loading embedded yard...');
   sync94();
   frame.loading='lazy';
-  frame.src='walk5.html?embed=1&v=92&v94=1';
+  frame.src='about:blank';
   clearTimeout(timeout94);
   timeout94=setTimeout(function(){
    if(sec.dataset.walk5state!=='ready'){
@@ -7440,7 +7440,7 @@ window.pw2={openSld:function(){$('pw2Sld').click()},selectTag:selectTag,sldSvg:s
   '<div class="card95"><h3>66/11 kV substation yard</h3>' +
   '<p>The embedded Plant Walk loads only when you ask, so the calculators and the Jakarta map stay fast. Load it here, or open the full walk.</p>' +
   '<div class="row90"><button type="button" data-load95>Load embedded 3D yard</button>' +
-  '<a href="walk5.html">Open full Walk5</a></div>' +
+  '<a href="plant-walk/">Open full Walk5</a></div>' +
   '<div class="embedStatus95" role="status">Embedded yard waiting. Calculators ready.</div></div>';
  var timeout95=null,syncing95=false,visible95=false,unload95=null;
  function setStatus95(text){
@@ -7485,7 +7485,7 @@ window.pw2={openSld:function(){$('pw2Sld').click()},selectTag:selectTag,sldSvg:s
   setStatus95('Loading embedded 3D yard...');
   sync95();
   frame.loading='eager';
-  frame.src='walk5.html?embed=1&v=92&v95=1';
+  frame.src='about:blank';
   clearTimeout(timeout95);
   timeout95=setTimeout(function(){
    if(sec.dataset.walk5state!=='ready'){
@@ -10338,7 +10338,7 @@ window.pw2={openSld:function(){$('pw2Sld').click()},selectTag:selectTag,sldSvg:s
  function setStatus129(txt){
   var st=statusEl129();
   if(st&&st.textContent!==txt)st.textContent=txt}
- var IDLE129='Embedded Walk6 hero yard waiting. Calculators ready. Press Load to view the yard.';
+ var IDLE129='See bay 1 and T1 in 3D without leaving the calculators.';
  function idleTruth129(){
   if(user129)return;
   var st=statusEl129();if(!st)return;
@@ -10392,7 +10392,7 @@ window.pw2={openSld:function(){$('pw2Sld').click()},selectTag:selectTag,sldSvg:s
   sec.dataset.embed128ready='0';
   sec.dataset.embed129='parked-'+why;
   setStatus129(why==='report-generate'
-   ?'Embedded Walk6 hero yard parked for the report. Calculators ready. Press Load to view the yard again.'
+   ?'See bay 1 and T1 in 3D without leaving the calculators.'
    :IDLE129);
   return hadSrc}
  window.addEventListener('click',function(e){
@@ -10475,7 +10475,7 @@ window.pw2={openSld:function(){$('pw2Sld').click()},selectTag:selectTag,sldSvg:s
  function setStatus130(txt){
   var st=statusEl130();
   if(st&&st.textContent!==txt)st.textContent=txt}
- var IDLE130='Embedded Walk6 hero yard waiting. Calculators ready. Press Load to view the yard.';
+ var IDLE130='See bay 1 and T1 in 3D without leaving the calculators.';
  function idleTruth130(){
   if(user130)return;
   var st=statusEl130();if(!st)return;
@@ -10523,7 +10523,7 @@ window.pw2={openSld:function(){$('pw2Sld').click()},selectTag:selectTag,sldSvg:s
   if(ph)ph.style.removeProperty('display');
   sec.dataset.embed130='parked-'+why;
   setStatus130(why==='report-generate'
-   ?'Embedded Walk6 hero yard parked for the report. Calculators ready. Press Load to view the yard again.'
+   ?'See bay 1 and T1 in 3D without leaving the calculators.'
    :IDLE130);
   return hadSrc}
  window.addEventListener('click',function(e){
@@ -10613,7 +10613,7 @@ window.pw2={openSld:function(){$('pw2Sld').click()},selectTag:selectTag,sldSvg:s
  function setStatus131(txt){
   var st=statusEl131();
   if(st&&st.textContent!==txt)st.textContent=txt}
- var IDLE131='Embedded Walk6 hero yard waiting. Calculators ready. Press Load to view the yard.';
+ var IDLE131='See bay 1 and T1 in 3D without leaving the calculators.';
  function idleTruth131(){
   if(user131)return;
   var st=statusEl131();if(!st)return;
@@ -10663,9 +10663,9 @@ window.pw2={openSld:function(){$('pw2Sld').click()},selectTag:selectTag,sldSvg:s
   parks131++;
   sec.dataset.embed131='parked-'+why+'-'+parks131;
   setStatus131(why==='report-generate'
-   ?'Embedded Walk6 hero yard parked for the report. Calculators ready. Press Load to view the yard again.'
+   ?'See bay 1 and T1 in 3D without leaving the calculators.'
    :why==='map-boundary'
-   ?'Embedded Walk6 hero yard parked at the map. Calculators ready. Press Load to view the yard again.'
+   ?'See bay 1 and T1 in 3D without leaving the calculators.'
    :IDLE131);
   return hadSrc}
  window.addEventListener('click',function(e){
@@ -10760,7 +10760,7 @@ window.pw2={openSld:function(){$('pw2Sld').click()},selectTag:selectTag,sldSvg:s
  function setStatus132(txt){
   var st=statusEl132();
   if(st&&st.textContent!==txt)st.textContent=txt}
- var IDLE132='Embedded Walk6 hero yard waiting. Calculators ready. Press Load to view the yard.';
+ var IDLE132='See bay 1 and T1 in 3D without leaving the calculators.';
  function idleTruth132(){
   if(user132)return;
   var st=statusEl132();if(!st)return;
@@ -10822,9 +10822,9 @@ window.pw2={openSld:function(){$('pw2Sld').click()},selectTag:selectTag,sldSvg:s
   parks132++;
   sec.dataset.embed132='parked-'+why+'-'+parks132;
   setStatus132(why==='report-generate'
-   ?'Embedded Walk6 hero yard parked for the report. Calculators ready. Press Load to view the yard again.'
+   ?'See bay 1 and T1 in 3D without leaving the calculators.'
    :why==='map-boundary'
-   ?'Embedded Walk6 hero yard parked at the map. Calculators ready. Press Load to view the yard again.'
+   ?'See bay 1 and T1 in 3D without leaving the calculators.'
    :IDLE132);
   return hadSrc}
  function load132(why){
@@ -10954,7 +10954,7 @@ window.pw2={openSld:function(){$('pw2Sld').click()},selectTag:selectTag,sldSvg:s
  function setStatus133(txt){
   var st=statusEl133();
   if(st&&st.textContent!==txt)st.textContent=txt}
- var IDLE133='Embedded Walk6 hero yard waiting. Calculators ready. Press Load to view the yard.';
+ var IDLE133='See bay 1 and T1 in 3D without leaving the calculators.';
  function idleTruth133(){
   if(user133)return;
   var st=statusEl133();if(!st)return;
@@ -11033,9 +11033,9 @@ window.pw2={openSld:function(){$('pw2Sld').click()},selectTag:selectTag,sldSvg:s
   parks133++;
   sec.dataset.embed133='parked-'+why+'-'+parks133;
   setStatus133(why==='report-generate'
-   ?'Embedded Walk6 hero yard parked for the report. Calculators ready. Press Load to view the yard again.'
+   ?'See bay 1 and T1 in 3D without leaving the calculators.'
    :why==='map-boundary'
-   ?'Embedded Walk6 hero yard parked at the map. Calculators ready. Press Load to view the yard again.'
+   ?'See bay 1 and T1 in 3D without leaving the calculators.'
    :IDLE133);
   return hadSrc}
  function load133(why){
@@ -11180,7 +11180,7 @@ window.pw2={openSld:function(){$('pw2Sld').click()},selectTag:selectTag,sldSvg:s
  function setStatus134(txt){
   var st=statusEl134();
   if(st&&st.textContent!==txt)st.textContent=txt}
- var IDLE134='Embedded Walk6 hero yard waiting. Calculators ready. Press Load to view the yard.';
+ var IDLE134='See bay 1 and T1 in 3D without leaving the calculators.';
  function idleTruth134(){
   if(user134)return;
   var st=statusEl134();if(!st)return;
@@ -11278,9 +11278,9 @@ window.pw2={openSld:function(){$('pw2Sld').click()},selectTag:selectTag,sldSvg:s
   parks134++;
   sec.dataset.embed134='parked-'+why+'-'+parks134;
   setStatus134(why==='report-generate'
-   ?'Embedded Walk6 hero yard parked for the report. Calculators ready. Press Load to view the yard again.'
+   ?'See bay 1 and T1 in 3D without leaving the calculators.'
    :why==='map-boundary'
-   ?'Embedded Walk6 hero yard parked at the map. Calculators ready. Press Load to view the yard again.'
+   ?'See bay 1 and T1 in 3D without leaving the calculators.'
    :IDLE134);
   return hadSrc}
  function load134(why){
@@ -11427,7 +11427,7 @@ window.pw2={openSld:function(){$('pw2Sld').click()},selectTag:selectTag,sldSvg:s
   '#sec-report{content-visibility:visible!important;visibility:visible!important}';
  document.head.appendChild(style135);
  var state135='idle',syncs135=0,auth135=null;
- var IDLE135='Embedded Walk6 hero yard waiting. Calculators ready. Press Load to view the yard.';
+ var IDLE135='See bay 1 and T1 in 3D without leaving the calculators.';
  function statusEl135(){
   return ph?ph.querySelector('.embedStatus95,.embedStatus93,.embedStatus92,.embedStatus90'):null}
  function setStatus135(txt){
@@ -11594,7 +11594,7 @@ window.pw2={openSld:function(){$('pw2Sld').click()},selectTag:selectTag,sldSvg:s
   '#sec-report{content-visibility:visible!important;visibility:visible!important}';
  document.head.appendChild(style136);
  var state136='idle',ready136=false,fallback136=null;
- var IDLE136='Embedded Walk6 hero yard waiting. Calculators ready. Press Load to view the yard.';
+ var IDLE136='See bay 1 and T1 in 3D without leaving the calculators.';
  function statusEl136(){
   return ph?ph.querySelector('.embedStatus95,.embedStatus93,.embedStatus92,.embedStatus90'):null}
  function setStatus136(txt){
@@ -11628,7 +11628,7 @@ window.pw2={openSld:function(){$('pw2Sld').click()},selectTag:selectTag,sldSvg:s
    ready136=false;
    syncToggle136('walk5');
    setStyle136(legacy,'display','none');
-   setStatus136('Loading the Walk6 hero yard. Calculators stay ready.');
+   setStatus136('Loading the 3D substation');
    if(ph){ph.style.removeProperty('display')}
    frame.setAttribute('loading','lazy');
    var src=frame.getAttribute('src')||'';
@@ -11769,7 +11769,7 @@ window.pw2={openSld:function(){$('pw2Sld').click()},selectTag:selectTag,sldSvg:s
   '#sec-report{content-visibility:visible!important;visibility:visible!important}';
  document.head.appendChild(style137);
  var state137='idle',ready137=false,fallback137=null,srcWrites137=0,srcNoops137=0;
- var IDLE137='Embedded Walk6 hero yard waiting. Calculators ready. Press Load to view the yard.';
+ var IDLE137='See bay 1 and T1 in 3D without leaving the calculators.';
  var nativeSrc137=Object.getOwnPropertyDescriptor(HTMLIFrameElement.prototype,'src');
  function currentSrc137(){
   return nativeSrc137&&nativeSrc137.get?nativeSrc137.get.call(frame):frame.getAttribute('src')||''}
@@ -11829,7 +11829,7 @@ window.pw2={openSld:function(){$('pw2Sld').click()},selectTag:selectTag,sldSvg:s
    ready137=false;
    syncToggle137('walk5');
    setStyle137(legacy,'display','none');
-   setStatus137('Loading the Walk6 hero yard. Calculators stay ready.');
+   setStatus137('Loading the 3D substation');
    if(ph){ph.style.removeProperty('display')}
    frame.setAttribute('loading','lazy');
    writeSrc137(SRC137);
@@ -11986,16 +11986,15 @@ window.pw2={openSld:function(){$('pw2Sld').click()},selectTag:selectTag,sldSvg:s
  /* park and inert the old shared nodes */
  if(oldFrame){try{Element.prototype.removeAttribute.call(oldFrame,'src')}catch(e){}}
  var ph=document.createElement('div');ph.className='ph138';
- ph.innerHTML='<h3>Embedded Walk6 hero yard, on request</h3>'+
-  '<p class="status138">Embedded Walk6 hero yard waiting. Calculators ready. Press Load to view the yard.</p>'+
-  '<div class="row138"><button type="button" class="load138">Load embedded 3D yard</button>'+
-  '<a href="walk6.html?v=139">Open full Walk6 hero proof</a>'+
-  '<a href="walk5.html">Open full Walk5 yard</a></div>';
+ ph.innerHTML='<h3>Walk through the substation</h3>'+
+  '<p class="status138">See bay 1 and T1 in 3D without leaving the calculators.</p>'+
+  '<div class="row138"><button type="button" class="load138">Step inside</button>'+
+  '<a href="plant-walk/?enter">Open full screen</a></div>';
  var frame=document.createElement('iframe');
- frame.className='frame138';frame.title='VoltWorks Walk6 hero yard';
+ frame.className='frame138';frame.title='VoltWorks Plant Walk';
  frame.setAttribute('loading','lazy');
  var toggle=document.createElement('div');toggle.className='toggle138';
- toggle.innerHTML='<button type="button" class="yard138" aria-pressed="false">Walk6 hero yard</button>'+
+ toggle.innerHTML='<button type="button" class="yard138" aria-pressed="false">Plant Walk</button>'+
   '<button type="button" class="calc138 on" aria-pressed="true">Calculator scene</button>';
  wrap.appendChild(ph);wrap.appendChild(frame);wrap.appendChild(toggle);
  var state138='idle',ready138=false,fallback138=null;
@@ -12015,7 +12014,7 @@ window.pw2={openSld:function(){$('pw2Sld').click()},selectTag:selectTag,sldSvg:s
   if(sec.dataset.embed138!==next)sec.dataset.embed138=next;
   if(next==='loaded'){
    ready138=false;
-   setStatus138('Loading the Walk6 hero yard. Calculators stay ready.');
+   setStatus138('Loading the 3D substation');
    if(!frame.getAttribute('src'))frame.setAttribute('src',SRC138);
    if(fallback138)clearTimeout(fallback138);
    fallback138=setTimeout(function(){
@@ -12030,7 +12029,7 @@ window.pw2={openSld:function(){$('pw2Sld').click()},selectTag:selectTag,sldSvg:s
    ready138=false;
    frame.removeAttribute('src');
    ph.style.removeProperty('display');
-   setStatus138('Embedded Walk6 hero yard waiting. Calculators ready. Press Load to view the yard.');
+   setStatus138('See bay 1 and T1 in 3D without leaving the calculators.');
   }
   syncToggle138();
  }
@@ -12793,7 +12792,7 @@ window.pw2={openSld:function(){$('pw2Sld').click()},selectTag:selectTag,sldSvg:s
  var sec=document.getElementById('sec-3d');if(!sec)return;
  var frame=sec.querySelector('.frame138');
  var wrap=sec.querySelector('.vw3d-wrap')||sec;
- var SRC151='walk6.html?v=151&embed=1';
+ var SRC151='plant-walk/?embed=1';
  if(frame){
   var nativeSet=Element.prototype.setAttribute;
   frame.setAttribute=function(name,value){
@@ -12837,22 +12836,22 @@ window.pw2={openSld:function(){$('pw2Sld').click()},selectTag:selectTag,sldSvg:s
  overlay.setAttribute('role','status');
  overlay.setAttribute('aria-live','polite');
  overlay.innerHTML='<div class="spin151" aria-hidden="true"></div>'+
-  '<p class="loadText151">Loading embedded 3D yard. '+
-  'Building the 66 kV bay, calculators stay ready.</p>';
+  '<p class="loadText151">Loading the '+
+   '3D substation</p>';
  wrap.appendChild(overlay);
  var fallback151=null,shownAt151=0;
  function showLoad151(){
   shownAt151=Date.now();
   overlay.classList.add('on');
   var t=overlay.querySelector('.loadText151');
-  if(t)t.textContent='Loading embedded 3D yard. '+
-   'Building the 66 kV bay, calculators stay ready.';
+  if(t)t.textContent='Loading the '+
+   '3D substation';
   if(fallback151)clearTimeout(fallback151);
   fallback151=setTimeout(function(){
    if(overlay.classList.contains('on')){
     var t2=overlay.querySelector('.loadText151');
-    if(t2)t2.textContent='Still loading the embedded 3D yard. '+
-     'It can take a while on slower devices, calculators stay ready.';
+    if(t2)t2.textContent='Still loading. '+
+     'This can take longer on slower devices.';
     setTimeout(function(){overlay.classList.remove('on')},8000)}
   },25000)}
  function hideLoad151(){

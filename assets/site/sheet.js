@@ -98,7 +98,7 @@
     let o=frame()+symbols();
     o+=TAGS.map(t=>txt(t.x,t.y+6.5,t.tag,19,'font-weight="500"')).join('');
     o+=table(26,745,[90,190,170,120],[['Tag','Equipment','Rating','State'],['GRID 1','66 kV incoming line','66 kV, 3 phase','Energised'],['ISO1','Line isolator','66 kV, 1250 A','Closed'],['BRK1','SF6 circuit breaker','1250 A, 25 kA','Closed'],['CT1','Current transformer','600/1 A, 5P20','In service'],['VT1','Voltage transformer','66 kV / 110 V','In service'],['ARR1','Surge arrester','10 kA, ZnO','In service'],['T1','Power transformer','15 MVA, 66/11 kV','Energised']]);
-    o+=table(26,907,[90,190,170,120],[['Tag','Cable','Rating','Route'],['C1','11 kV, T1 to BUS B','630 A','Trench'],['BUS B','11 kV switchboard','1250 A','Indoor']]);
+    o+=table(26,907,[90,190,170,120],[['Tag','Cable','Rating','Route'],['C1','11 kV, T1 to BUS B','630 A','Ducts'],['BUS B','11 kV switchboard','1250 A','Indoor']]);
     o+=table(610,850,[80,250],[['Relay','Function'],['50/51','Overcurrent, trips BRK1'],['87T','T1 differential'],['63','T1 Buchholz'],['Note','Sample drawing, not for construction'],['State','Simulated']]);
     const x=960,y=812,w=W-26-x,h=H-26-y;
     o+=`<g fill="none" stroke="${INK}" stroke-width="1.8"><rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#fff"/><path d="M${x} ${y+46}h${w}M${x} ${y+106}h${w}M${x+140} ${y+106}v${h-106}M${x+280} ${y+106}v${h-106}"/></g>`;
