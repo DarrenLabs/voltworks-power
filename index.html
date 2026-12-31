@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>VoltWorks</title>
 <script>/* Old links to the calculators keep working */if(/^#sec-/.test(location.hash))location.replace('calculators.html'+location.hash)</script>
-<meta name="description" content="Explore a 66/11 kV substation bay in 3D, see every tag on its single-line diagram, and size cables, transformers and protection in your browser. Free, no sign-up.">
+<meta name="description" content="Walk through a 150/20 kV substation in 3D, operate its switches, and size cables, transformers and protection in your browser. Free, no sign-up.">
 <meta property="og:title" content="VoltWorks: explore a substation in 3D">
-<meta property="og:description" content="A 3D substation bay tied to its single-line diagram, plus free browser-only calculators for power engineers.">
+<meta property="og:description" content="Walk through a full 150/20 kV substation, operate its switches, and size a whole electrical system in your browser.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://voltworks-power.pages.dev/">
 <meta property="og:image" content="https://voltworks-power.pages.dev/cover.png">
@@ -30,7 +30,7 @@
       <label title="Dark mode"><input type="radio" name="theme" value="dark" aria-label="Dark mode"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20.5 14.2A8.7 8.7 0 0 1 9.8 3.5a.6.6 0 0 0-.8-.7 9.6 9.6 0 1 0 12.2 12.2.6.6 0 0 0-.7-.8Z"/></svg></label>
     </div>
     <a class="textlink" href="calculators.html">Calculators</a>
-    <a class="pill" href="calculators.html#tour">Take the tour</a>
+    <a class="pill" href="plant-walk/?tour">Take the tour</a>
   </header>
   <main class="main">
     <div class="visual" id="visual" data-view="plant">
@@ -59,6 +59,11 @@
       </div>
     </div>
   </main>
+</section>
+
+<section class="ways" aria-label="What you can do here">
+  <a class="way" href="plant-walk/?enter"><img src="assets/site/walk-poster.jpg" width="1200" height="672" alt="Circuit breakers and surge arresters under a steel gantry in the 3D substation" loading="lazy"><span><b>Walk the whole substation</b><small>Four 150 kV lines, three transformers and two busbars. Open the isolators and breakers yourself, or cause a fault and watch the protection trip.</small></span></a>
+  <a class="way" href="calculators.html"><img class="l" src="assets/site/calc-light.png" width="1200" height="672" alt="Single-line diagram of a small factory with cable sizes on every feeder" loading="lazy"><img class="d" src="assets/site/calc-dark.png" width="1200" height="672" alt="" loading="lazy"><span><b>Size a whole system</b><small>Draw your loads as a single line. Cables, breakers, voltage drop and fault levels update as you type, with a fix for anything that fails.</small></span></a>
 </section>
 
 <section class="card-block" id="review" aria-labelledby="review-h">

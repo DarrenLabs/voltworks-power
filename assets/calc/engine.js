@@ -32,8 +32,8 @@ const amps=(row,mat,ins,der)=>row[1]*MAT[mat].a*INS[ins].a*der;
 const rkm=(row,mat,ins,hot=true)=>row[2]*MAT[mat].r*(hot?INS[ins].hot:1);
 /* one candidate checked three ways */
 function tryCable(row,n,q){const iz=amps(row,q.mat,q.ins,q.der)*n,r=rkm(row,q.mat,q.ins)/n,x=XKM/n,s=Math.sqrt(Math.max(0,1-q.pf*q.pf)),v=S3*q.ib*(r*q.pf+x*s)*q.len/1000,vd=v/q.volt*100,smin=q.ika*1000*Math.sqrt(q.t)/KF[q.mat+q.ins];return{mm2:row[0],n,iz,vd,smin,okI:iz>=q.in-1e-6,okV:vd<=q.vd+1e-9,okT:row[0]*n>=smin-1e-6}}
-/* smallest cable that passes (one run if any single run does), and which rule decided it */
-function sizeCable(q){let best=null;for(let n=1;n<=8;n++){const g=CU.filter(r=>!(q.mat==='Al'&&r[0]<16)&&!(n>1&&r[0]<50)).map(r=>tryCable(r,n,q)).find(t=>t.okI&&t.okV&&t.okT);if(g&&n===1){best=g;break}if(g&&(!best||g.mm2*g.n<best.mm2*best.n*.88))best=g}
+/* smallest cable that passes (fewest parallel runs), and which rule decided it */
+function sizeCable(q){let best=null;for(let n=1;n<=8;n++){const g=CU.filter(r=>!(q.mat==='Al'&&r[0]<16)&&!(n>1&&r[0]<50)).map(r=>tryCable(r,n,q)).find(t=>t.okI&&t.okV&&t.okT);if(g){best=g;break}}
   if(!best)return{...tryCable(CU[CU.length-1],8,q),none:true,why:'none'};
   const i=CU.findIndex(r=>r[0]===best.mm2),low=i>0?tryCable(CU[i-1],best.n,q):null;best.why=!low?'min':!low.okI?'current':!low.okT?'fault':!low.okV?'drop':'min';return best}
 
@@ -208,8 +208,8 @@ function solve(P){
   const want=P.pf,q2=tp*Math.tan(Math.acos(want));out.capNeed=Math.max(0,Math.ceil((tq-q2)/(P.div/100)/5)*5);
   out.arc=arcAt({volt:kv*1000,ka:board.ik,ms:P.arc.ms,equip:P.arc.equip});out.mainBrk=up(BRK,T.iS);out.icu=up(ICU,board.ikMax);
   /* 5. checks: what is wrong, why, and what would fix it */
-  const ck=(id,level,title,text,fix)=>out.checks.push({id,level,title,text,fix}),f1=x=>x.toFixed(1),lvl=(v,w,b)=>v>b?'bad':v>w?'warn':'ok';
-  ck('tx',lvl(T.util,80,100),'Transformer loading',`${Math.round(st)} kVA on a ${P.tx.kva} kVA unit is ${Math.round(T.util)}%.`+(T.util>100?' It will overheat.':T.util>80?' There is little room to grow.':''),T.util>80&&T.rec>P.tx.kva?{label:`Use ${T.rec} kVA`,set:{'tx.kva':T.rec}}:null);
+  const ck=(id,level,title,text,fix)=>out.checks.push({id,level,title,text,fix}),f1=x=>x.toFixed(1),f0=x=>Math.round(x).toLocaleString('en-US'),lvl=(v,w,b)=>v>b?'bad':v>w?'warn':'ok';
+  ck('tx',lvl(T.util,80,100),'Transformer loading',`${f0(st)} kVA on a ${f0(P.tx.kva)} kVA unit is ${Math.round(T.util)}%.`+(T.util>100?' It will overheat.':T.util>80?' There is little room to grow.':''),T.util>80&&T.rec>P.tx.kva?{label:`Use ${f0(T.rec)} kVA`,set:{'tx.kva':T.rec}}:null);
   if(tp)ck('board',out.total.pf>=want-.005?'ok':'warn','Power factor',`The board runs at ${out.total.pf.toFixed(2)}. The target is ${want.toFixed(2)}.`,out.total.pf<want-.005&&out.capNeed?{label:`Add ${out.capNeed} kvar`,cap:out.capNeed}:null);
   ck('board',board.ikMax>50?'bad':'ok','Fault level at the board',`${f1(board.ikMax)} kA. Every device here needs a breaking capacity of ${out.icu} kA or more.`,null);
   if(tp)ck('board',lvl(100-board.vpu,5,10),'Voltage at the board',`${Math.round(board.volt)} V under load, ${f1(100-board.vpu)}% below nominal.`+(100-board.vpu>5?' Raise the transformer tap or choose a larger unit.':''),null);
@@ -217,8 +217,8 @@ function solve(P){
   for(const [n] of all){const d=out.nodes[n.id],cb=d.cable,bad=!cb.okI||!cb.okV||!cb.okT,nm=`${cb.n>1?cb.n+' × ':''}${cb.mm2} mm² ${n.mat}`;d.level='ok';
     const why=!cb.okI?`It carries ${Math.round(cb.iz)} A, but the ${d.in} A breaker needs more.`:!cb.okT?`A fault would overheat it: ${Math.ceil(cb.smin)} mm² is the least that survives ${f1(d.ikIn)} kA for ${n.t} s.`:!cb.okV?`Voltage drop reaches ${f1(d.vdSum)}%, above ${P.vd}%.`:`Carries ${Math.round(cb.iz)} A, drops ${f1(d.vdSum)}% in total.`;
     ck(n.id,bad?'bad':'ok',`Cable to ${n.name}`,`${nm}, ${n.len} m. ${cb.none?'No single size passes. Shorten the run or split the load.':why}`,bad&&!cb.none&&!d.auto?{label:`Use ${d.best.n>1?d.best.n+' × ':''}${d.best.mm2} mm²`,node:{size:'auto'}}:null);if(bad)d.level='bad';
-    if(d.motor){const m=d.motor,b=m.dip>P.dip||m.term>P.dip+5;ck(n.id,b?'bad':'ok',`Starting ${n.name}`,`${START[n.start].n} draws ${Math.round(m.i)} A. The board dips ${f1(m.dip)}%, the motor sees ${f1(m.term)}%.`+(b?` The limit is ${P.dip}% at the board.`:''),b&&n.start!=='vfd'?{label:m.all.soft.dip<=P.dip&&n.start!=='soft'?'Use a soft starter':'Use a speed drive',node:{start:m.all.soft.dip<=P.dip&&n.start!=='soft'?'soft':'vfd'}}:null);if(b)d.level='bad'}}
-  if(!out.converged)ck('tx','bad','Voltage collapse','The load is more than this supply can carry. Use a larger transformer or less load.',{label:`Use ${T.rec} kVA`,set:{'tx.kva':T.rec}});
+    if(d.motor){const m=d.motor,b=m.dip>P.dip||m.term>P.dip+5;ck(n.id,b?'bad':'ok',`Starting ${n.name}`,`${START[n.start].n} draws ${f0(m.i)} A. The board dips ${f1(m.dip)}%, the motor sees ${f1(m.term)}%.`+(b?` The limit is ${P.dip}% at the board.`:''),b&&n.start!=='vfd'?{label:m.all.soft.dip<=P.dip&&n.start!=='soft'?'Use a soft starter':'Use a speed drive',node:{start:m.all.soft.dip<=P.dip&&n.start!=='soft'?'soft':'vfd'}}:null);if(b)d.level='bad'}}
+  if(!out.converged)ck('tx','bad','Voltage collapse','The load is more than this supply can carry. Use a larger transformer or less load.',{label:`Use ${f0(T.rec)} kVA`,set:{'tx.kva':T.rec}});
   out.level={tx:'ok',board:'ok'};for(const k of out.checks)if(k.id in out.level&&(k.level==='bad'||k.level==='warn'&&out.level[k.id]==='ok'))out.level[k.id]=k.level;
   return out}
 root.VWCalc={S3,CU,MAT,INS,KF,KVA,BRK,ICU,START,AF_EQUIP,XKM,up,flc,drop,xfmr,motor,capacitor,withstand,sizeCable,tryCable,arcAt,afRun,afPPE,solve};

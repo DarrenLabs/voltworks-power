@@ -3,7 +3,8 @@
 ## plant-walk/ textures, CC0 1.0 (Poly Haven)
 Source: https://polyhaven.com. No credit required; listed for the record.
 Resized and compressed: concrete_floor_02, concrete_wall_008,
-worn_corrugated_iron, kloofendal_48d_partly_cloudy_puresky.
+worn_corrugated_iron, kloofendal_48d_partly_cloudy_puresky,
+gravel_floor_02, aerial_asphalt_01, leafy_grass, white_plaster_02.
 All models in plant-walk/ are original geometry built in code.
 
 ## Vinish substation models, CC BY 4.0

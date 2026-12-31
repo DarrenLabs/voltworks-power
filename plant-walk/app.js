@@ -50,7 +50,7 @@ const sheetTag=Object.fromEntries(VWSheet.TAGS.map(t=>[t.id,t])),pct=(t,W=VWShee
 const to3D={BUS1:'BUS1',R50:'PROT',R87:'PROT',R63:'PROT',C1:'DUCT',BUSB:'BUSB'};VWSheet.EQ.forEach(e=>to3D[e.id]=e.id);
 
 /* ---------- camera and movement ---------- */
-const EYE=1.72,HERO=[[-7.4,1.75,31.5],[-17.4,4.7,18.6]],pos=V(...HERO[0]);let yaw=0,pitch=0,fly=false,vy=0,air=false,tween=null,sel='T1',busy=false;
+const EYE=1.72,HERO=[[-7.4,1.75,31.5],[-17.4,4.7,18.6]],pos=V(...HERO[0]);let yaw=0,pitch=0,fly=false,vy=0,air=false,hop=false,tween=null,sel='T1',busy=false;
 const keys={},dir=(y,p,o=V(0,0,0))=>o.set(Math.sin(y)*Math.cos(p),Math.sin(p),Math.cos(y)*Math.cos(p));
 function aim(l){const d=V(...l).sub(pos);yaw=Math.atan2(d.x,d.z);pitch=Math.atan2(d.y,Math.hypot(d.x,d.z))}
 aim(HERO[1]);
@@ -66,7 +66,7 @@ let joyV=[0,0];
 function walk(dt){const f=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0)-joyV[1],s=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0)+joyV[0],m=Math.hypot(f,s),mv=m>.05;B.classList.toggle('moving',mv);
   if(mv){if(tween){tween=null}const k=(keys.ShiftLeft||keys.ShiftRight?9.5:4.4)*(fly?1.8:1)*dt/Math.max(1,m),a=Math.sin(yaw),c=Math.cos(yaw);tryMove((a*f-c*s)*k,(c*f+a*s)*k);if(fly)pos.y+=Math.sin(pitch)*f*k;}
   if(fly){pos.y+=((keys.KeyE?1:0)-(keys.KeyQ?1:0))*6*dt;pos.y=Math.min(70,Math.max(.6,pos.y));return mv||keys.KeyE||keys.KeyQ}
-  if(tween)return true;const g=height(pos.x,pos.z,pos.y-EYE),gy=(g>8?0:g)+EYE;if(keys.Space&&!air&&Math.abs(pos.y-gy)<.06){vy=5;air=true}
+  if(tween)return true;const g=height(pos.x,pos.z,pos.y-EYE),gy=(g>8?0:g)+EYE;if((keys.Space||hop)&&!air&&Math.abs(pos.y-gy)<.06){vy=5;air=true}hop=false;
   if(air||pos.y>gy+.02){vy-=13.5*dt;pos.y+=vy*dt;if(pos.y<=gy){pos.y=gy;vy=0;air=false}return true}
   if(pos.y<gy){pos.y+=(gy-pos.y)*Math.min(1,dt*14);if(gy-pos.y<.004)pos.y=gy;return true}return mv}
 const GUIDE=['WASD walk · Shift run · Drag to look · Click equipment','WASD fly · E up, Q down · Drag to look · Click equipment'];
@@ -214,7 +214,7 @@ cv.addEventListener('pointerup',e=>{const d=drag;drag=null;if(!d||d.m||busy)retu
 cv.addEventListener('pointercancel',()=>drag=null);
 cv.addEventListener('wheel',e=>{if(busy||route)return;e.preventDefault();const d=dir(yaw,fly?pitch:0),k=-e.deltaY*.006;tween=null;tryMove(d.x*k,d.z*k);if(fly)pos.y=Math.min(70,Math.max(.6,pos.y+d.y*k));dirty=true},{passive:false});
 let mT=0;addEventListener('keydown',e=>{if(e.target.matches('input,select,textarea')||e.ctrlKey||e.metaKey||e.altKey)return;if(busy){if(e.key==='Escape')endShow();return}
-  if(e.code==='Space'&&e.target.closest('button'))return;if(/^(Arrow|Space|Key[WASDQE]|Shift)/.test(e.code)){if(!$('#sheet').hidden)return;keys[e.code]=1;if(route&&/Arrow|Key[WASD]/.test(e.code))follow(false);if(/Arrow|Space/.test(e.code))e.preventDefault();dirty=true;return}
+  if(e.code==='Space'&&e.target.closest('button'))return;if(/^(Arrow|Space|Key[WASDQE]|Shift)/.test(e.code)){if(!$('#sheet').hidden)return;keys[e.code]=1;if(e.code==='Space'&&!fly)hop=true;if(route&&/Arrow|Key[WASD]/.test(e.code))follow(false);if(/Arrow|Space/.test(e.code))e.preventDefault();dirty=true;return}
   if(e.repeat)return;const k=e.key.toLowerCase();if(k==='/'){e.preventDefault();sIn.focus()}else if(k==='x')route?MODE.walk():MODE.xray();else if(k==='o')data?MODE.walk():MODE.operate();else if(k==='f'&&!route)$('#fly').click();else if(k==='h')home();else if(k==='c')B.classList.toggle('cinema');else if(k==='m'){if($('#sheet').hidden){mT=performance.now();openSheet()}else{mT=0;closeSheet()}}
   else if(k==='escape'){if(B.classList.contains('cinema'))B.classList.remove('cinema');else if(!$('#sheet').hidden)closeSheet();else if(!$('#help').hidden)$('#help').hidden=true;else if(!$('#info').hidden)closeInfo();else if(route)endRoute();else if(data)setData(false)}});
 addEventListener('keyup',e=>{delete keys[e.code];if(e.key.toLowerCase()==='m'&&mT&&performance.now()-mT>420)closeSheet()});addEventListener('blur',()=>{for(const k in keys)delete keys[k]});
@@ -229,7 +229,7 @@ function rail(keysA,t){let i=0;while(i<keysA.length-2&&t>keysA[i+1][0])i++;const
 function caption(a,b,c){const x=$('#tour .cap');x.innerHTML=`<b>${a}</b><h2>${b}</h2><p>${c}</p>`;$('#say').textContent=b+'. '+c}
 function overlay(exit){const D=$('#tour');D.className='';D.hidden=false;D.innerHTML=`<div class="head"></div><div class="cap"></div><div class="steps"></div><div class="bar"></div>`;D.querySelector('.head').append(logo.cloneNode(true));D.querySelector('.head').insertAdjacentHTML('beforeend','<button class="btn" type="button">'+exit+' ×</button>');D.querySelector('.head .btn').onclick=endShow;B.classList.add('touring');busy=true;closeInfo();closeSheet();if(route){route=null;B.classList.remove('route');$('#dock').hidden=true}if(data)setData(false);tween=null}
 function reset(){U.uBuild.value=U.uReal.value=999;U.uWire.value=0;U.uX.value=0;U.uLines.value=0;w.skyMix(1);w.wire.visible=false;w.setFlow(null);w.setXray(null);w.trees().visible=true;xr=false;B.classList.remove('xr');w.shadows()}
-function endShow(){show=null;busy=false;$('#tour').hidden=true;B.classList.remove('touring');reset();modes();setFly(false);air=false;pos.set(...HERO[0]);aim(HERO[1]);select(null);cv.focus({preventScroll:true});dirty=true;if(/[?&]enter\b/.test(location.search))history.replaceState(null,'',location.pathname)}
+function endShow(){show=null;busy=false;$('#tour').hidden=true;B.classList.remove('touring');reset();modes();setFly(false);air=false;pos.set(...HERO[0]);aim(HERO[1]);select(null);cv.focus({preventScroll:true});dirty=true;if(/[?&](enter|tour)\b/.test(location.search))history.replaceState(null,'',location.pathname)}
 const KI=[[0,[-25.6,4.6,27],[-15.6,3.2,14]],[3.6,[-31,9,33],[-15,2.4,13]],[7.5,[-40,22,58],[-8,0,8]],[12,[-10,46,92],[-3,-2,8]],[15.5,[14,45,93],[-2,-2,8]],[19,[8,24,72],[-9,1,20]],[22,[-2.4,5,42.5],[-14.6,3.6,24]],[24.5,HERO[0],HERO[1]]];
 function intro(){if(calm)return endShow();overlay('Skip');if(data)setData(false);select(null);w.wire.visible=true;U.uC.value.set(TX,18);fly=true;caption('E102','Step inside the drawing','Watch a 150 kV substation rise from its own layout plan.');let phase=0,n=0;w.setFlow('power');w.setFlow(null);
   show={t0:performance.now(),len:24.5,step(t){rail(KI,t);
@@ -266,5 +266,5 @@ w.size();await Promise.all([w.ready(),w.drawSheet(),new Promise(r=>setTimeout(r,
 B.classList.remove('loading');requestAnimationFrame(loop);
 window.PW={w,U,pos,E,select,pick,go,startRoute,endRoute,setData,openSheet,closeSheet,intro,tour,endShow,home,setFly,toggle,fault,st,MODE,height,get state(){return{sel,route,xr,fly,data,msg,task,busy,dpr:w.dpr,yaw,pitch}},at(t){show&&(show.t0=performance.now()-t*1000)},cam(p,l){tween=null;pos.set(...p);aim(l);dirty=true}};
 try{parent!==window&&parent.postMessage({type:'voltworks-walk6-ready',version:151},location.origin)}catch(e){}
-if(Q.has('enter'))intro();else if(MODE[Q.get('mode')])MODE[Q.get('mode')]();
+if(Q.has('enter'))intro();else if(Q.has('tour'))tour();else if(MODE[Q.get('mode')])MODE[Q.get('mode')]();
 })();

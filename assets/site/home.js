@@ -180,7 +180,7 @@ $('c-view').onclick=()=>{card.close();setView('drawing')};
 
 /* ---------- Checked list ---------- */
 const page=$('page'),sheet=$('sheet'),rows=$('rows'),marks=$('marks'),link=$('link');
-let step=1,cable=630,cur=null,seen=new Set(TAGS.map(t=>t.id)),scan=0;
+let step=1,cable=1250,cur=null,seen=new Set(TAGS.map(t=>t.id)),scan=0;
 $('pageart').innerHTML=S.svg('aria-hidden="true"');
 marks.innerHTML=TAGS.map(t=>`<button type="button" tabindex="-1" data-id="${t.id}" class="seen" aria-label="${t.tag}" style="left:${(t.x-t.w/2)/S.W*100}%;top:${(t.y-t.h/2)/S.H*100}%;width:${t.w/S.W*100}%;height:${t.h/S.H*100}%"></button>`).join('');
 const checks=()=>S.check(cable);
