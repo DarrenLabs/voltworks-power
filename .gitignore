@@ -6,3 +6,12 @@ desktop.ini
 .env
 .env.local
 *.local
+# Internal research and reference material, never publish
+ASSET-REA.md
+ASSET-REA-ALL.md
+BUS-LAYOUT.md
+ELEMENT-MAPPING.md
+WALK5-REA.md
+WALK5-SPEC.md
+WALK6-SPEC.md
+reference-assets/

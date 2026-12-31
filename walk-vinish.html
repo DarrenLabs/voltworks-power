@@ -1,0 +1,2912 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>VoltWorks Plant Walk: 66/11 kV Substation</title>
+<meta name="description" content="Walk the yard. Search any tag, follow the power path in X-Ray, open the single-line diagram and fly from symbol to equipment.">
+<style>
+:root{
+  --ink:#14181d; --paper:#f4f1e8; --panel:rgba(16,19,23,.88); --panel2:rgba(22,26,31,.92);
+  --line:rgba(244,241,232,.16); --txt:#f2efe6; --mut:#b9bdb4; --lime:#d8f26e; --cyan:#39c2c9;
+  --orange:#ff9a3d; --amber:#ffb224; --red:#ff6b5e; --radius:14px;
+  --sans:"Avenir Next","Segoe UI",Inter,system-ui,-apple-system,sans-serif;
+  --mono:"SF Mono","Cascadia Code",Consolas,"Roboto Mono",monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden;background:#0e141b;font-family:var(--sans);color:var(--txt)}
+#scene{position:fixed;inset:0;display:block;touch-action:none;cursor:grab}
+#scene:active{cursor:grabbing}
+body.walk #scene{cursor:crosshair}
+.ui{position:fixed;z-index:10;transition:opacity .35s ease,transform .35s ease}
+body.hideui .ui{opacity:0;pointer-events:none}
+body.hideui #hint{opacity:.85;pointer-events:none}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);
+  backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:0 18px 50px rgba(0,0,0,.42)}
+button{font-family:var(--sans);cursor:pointer;border:1px solid var(--line);background:rgba(244,241,232,.07);
+  color:var(--txt);border-radius:999px;padding:7px 13px;font-size:12.5px;font-weight:600;letter-spacing:.01em;
+  transition:background .18s,color .18s,border-color .18s;white-space:nowrap}
+button:hover{background:rgba(244,241,232,.16)}
+button.on{background:var(--lime);color:#171b10;border-color:var(--lime)}
+button.primary{background:var(--amber);color:#1a1204;border-color:#1a1204;font-weight:800;box-shadow:0 2px 10px rgba(0,0,0,.45)}
+button.primary:hover{background:#ffc95e}
+/* title */
+#title{top:10px;left:10px;padding:6px 10px 5px;max-width:230px}
+#title .brand{font-size:15px;font-weight:800;letter-spacing:-.02em;line-height:1.05}
+#title .brand em{font-style:normal;color:var(--lime)}
+#title .sub{display:none}
+#title .zone{font-family:var(--mono);font-size:9.5px;color:var(--cyan);margin-top:3px;letter-spacing:.06em;text-transform:uppercase}
+#title .credit{font-family:var(--mono);font-size:8.5px;color:var(--mut);margin-top:3px;letter-spacing:.02em}
+/* search */
+#searchWrap{top:10px;left:50%;transform:translateX(-50%);width:min(352px,calc(100vw - 32px));z-index:30}
+body.hideui #searchWrap{transform:translateX(-50%) translateY(-8px)}
+#searchBox{display:flex;align-items:center;gap:8px;padding:7px 12px;border-radius:999px}
+#searchBox svg{flex:none;opacity:.75}
+#search{flex:1;background:none;border:none;outline:none;color:var(--txt);font-family:var(--sans);font-size:13.5px;min-width:0}
+#search::placeholder{color:#9aa093}
+#searchBox kbd{font-family:var(--mono);font-size:11px;color:var(--mut);border:1px solid var(--line);
+  border-radius:5px;padding:1px 6px;background:rgba(244,241,232,.06)}
+#results{margin-top:8px;border-radius:var(--radius);overflow:hidden;display:none;max-height:min(58vh,520px);overflow-y:auto}
+#results.open{display:block}
+.rgroup{font-family:var(--mono);font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--mut);
+  padding:10px 14px 4px}
+.rrow{display:flex;align-items:center;gap:10px;padding:8px 14px;cursor:pointer;border-left:3px solid transparent}
+.rrow:hover,.rrow.sel{background:rgba(216,242,110,.10);border-left-color:var(--lime)}
+.rrow .tag{font-family:var(--mono);font-size:11.5px;font-weight:700;color:var(--lime);min-width:58px}
+.rrow .nm{font-size:13.5px;font-weight:600;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rrow .zn{font-size:11px;color:var(--mut);white-space:nowrap}
+.rrow .dot{width:7px;height:7px;border-radius:50%;background:#57d977;flex:none}
+.rrow .dot.off{background:#6b7168}
+/* top right controls */
+#controls{top:10px;right:10px;display:flex;justify-content:flex-end;max-width:72vw;user-select:none;-webkit-user-select:none}
+#controls .sep{width:1px;background:var(--line);margin:4px 2px}
+#controls .grp{display:flex;gap:3px;padding:4px;border-radius:999px}
+#controls .grp button{border-color:transparent;background:transparent;padding:5px 9px;font-size:12px}
+#controls .grp button:hover{background:rgba(244,241,232,.14)}
+#controls .grp button.on{background:var(--lime);color:#171b10}
+#controls .grp button.primary{background:var(--amber);color:#1a1204;border:1px solid #1a1204;font-weight:800}
+#controls .grp button.primary:hover{background:#ffc95e;color:#1a1204}
+#controls .grp button.primary.on{background:var(--amber);color:#1a1204}
+/* active states read at a glance: amber = Step inside CTA (action),
+   lime = current camera mode, cyan = X-Ray overlay on */
+#controls .grp button#btnXray.on{background:#14c8dc;color:#03252c;border-color:#a5f3fc;font-weight:800;box-shadow:0 0 0 2px rgba(20,200,220,.45),0 0 18px rgba(20,200,220,.55)}
+#controls .grp button#btnInview.on{background:rgba(244,241,232,.92);color:#14181d}
+/* chips */
+#chips{position:fixed;inset:0;z-index:5;overflow:hidden;pointer-events:none}
+body.hideui #chips{opacity:0}
+.chip{position:absolute;transform:translate(-50%,-100%);pointer-events:none;user-select:none;-webkit-user-select:none;
+  font-family:var(--mono);font-size:10.5px;font-weight:700;letter-spacing:.04em;color:#10140c;
+  background:rgba(244,241,232,.92);border:1px solid rgba(20,24,29,.25);border-radius:999px;
+  padding:3px 8px 2px;box-shadow:0 4px 14px rgba(0,0,0,.30);white-space:nowrap;transition:background .15s}
+.chip::after{content:"";position:absolute;left:50%;top:100%;width:1px;height:9px;background:rgba(244,241,232,.75)}
+.chip.hot{background:#fff}
+.chip.sel{background:var(--lime)}
+.chip .ld{color:#5a6353;font-weight:600;margin-left:5px}
+#tooltip{position:fixed;z-index:40;pointer-events:none;display:none;padding:8px 11px;border-radius:10px;max-width:260px}
+#tooltip .t{font-size:13px;font-weight:700}
+#tooltip .s{font-size:11.5px;color:var(--mut);margin-top:2px;line-height:1.35}
+/* inspection */
+#inspect{top:76px;right:16px;width:352px;max-width:calc(100vw - 32px);max-height:calc(100vh - 190px);
+  overflow-y:auto;padding:18px;display:none;z-index:20}
+#inspect.open{display:block;animation:slidein .32s ease}
+@keyframes slidein{from{opacity:0;transform:translateX(14px)}to{opacity:1;transform:none}}
+#inspect .type{font-family:var(--mono);font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--cyan)}
+#inspect h2{font-size:21px;font-weight:800;letter-spacing:-.02em;line-height:1.12;margin:5px 0 2px}
+#inspect .tagline{font-family:var(--mono);font-size:12px;color:var(--lime)}
+#inspect .summary{font-size:13px;color:#d8d5ca;line-height:1.5;margin:10px 0}
+#inspect .x{position:absolute;top:10px;right:10px;width:30px;height:30px;padding:0;border-radius:50%;font-size:15px}
+.kv{display:grid;grid-template-columns:1fr auto;gap:5px 14px;font-size:12.5px;margin:12px 0}
+.kv dt{color:var(--mut)} .kv dd{font-family:var(--mono);font-weight:600;text-align:right}
+.live{display:flex;gap:8px;margin:12px 0}
+.live .cell{flex:1;background:rgba(216,242,110,.08);border:1px solid rgba(216,242,110,.22);border-radius:10px;padding:8px 10px}
+.live .cell{min-width:0}.live .v{font-family:var(--mono);font-size:14.5px;white-space:nowrap;font-weight:700;color:var(--lime)}
+.live .k{font-size:9px;color:var(--mut);text-transform:uppercase;letter-spacing:.03em;margin-top:2px;line-height:1.25}
+.sec{font-family:var(--mono);font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--mut);margin:16px 0 7px}
+.linkrow{display:flex;align-items:center;gap:9px;width:100%;text-align:left;border-radius:10px;padding:8px 11px;margin-bottom:5px}
+.linkrow .tag{font-family:var(--mono);font-size:11px;font-weight:700;color:var(--cyan);min-width:52px}
+.linkrow .nm{flex:1;font-size:12.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.linkrow .arr{color:var(--mut)}
+.thumb{background:var(--paper);border-radius:10px;padding:6px;cursor:pointer;overflow:hidden}
+.thumb svg{display:block;width:100%;height:auto;max-height:236px}
+.btnrow{display:flex;gap:7px;margin-top:14px;flex-wrap:wrap}
+details{margin-top:6px} summary{cursor:pointer;font-size:12.5px;font-weight:600;color:#d8d5ca;padding:4px 0}
+/* route panel */
+#route{left:14px;bottom:52px;width:318px;max-width:calc(100vw - 32px);padding:16px;display:none;z-index:20;
+  max-height:calc(100vh - 190px);overflow-y:auto}
+#route.open{display:block;animation:slidein .32s ease}
+#route h3{font-size:16px;font-weight:800;letter-spacing:-.01em}
+#route .rsub{font-size:12px;color:var(--mut);margin:3px 0 11px;line-height:1.4}
+.rsel{display:flex;flex-direction:column;gap:5px;margin-bottom:12px}
+.rsel button{display:flex;align-items:center;gap:9px;text-align:left;border-radius:10px;padding:8px 11px;font-size:12.5px}
+.rsel .sw{width:10px;height:10px;border-radius:3px;flex:none}
+.rsel button.on{background:rgba(216,242,110,.14);color:var(--txt);border-color:rgba(216,242,110,.5)}
+.stops{display:flex;align-items:center;gap:5px;margin:12px 0 6px;flex-wrap:wrap}
+.stopdot{width:24px;height:24px;padding:0;border-radius:50%;font-family:var(--mono);font-size:10px;font-weight:700}
+.stopdot.on{background:var(--lime);color:#171b10;border-color:var(--lime)}
+.stopdot.done{background:rgba(216,242,110,.25)}
+#routeStop{font-size:13px;line-height:1.5;color:#e3e0d4}
+#routeStop b{color:var(--lime)}
+#route .meta{font-family:var(--mono);font-size:10.5px;color:var(--mut);margin-top:8px;line-height:1.6}
+/* site map + in-view */
+#sitemap{left:10px;bottom:40px;width:182px;padding:7px;z-index:15;transition:right .25s ease,bottom .25s ease,width .25s ease}
+body.xray #sitemap{left:auto;right:14px;bottom:52px;width:164px}
+/* detail panel open: shrink site map and step it clear of the panel */
+body.inspect-open #sitemap{width:138px}
+body.xray.inspect-open #sitemap{right:384px;bottom:52px;width:150px}
+@media (max-width:900px){body.xray.inspect-open #sitemap{right:332px;width:132px}}
+#sitemap svg{display:block;width:100%;height:auto}
+#sitemap .cap{display:flex;justify-content:space-between;font-size:11px;color:var(--mut);margin-top:6px;font-family:var(--mono)}
+#sitemap .cap button{padding:0 6px;font-size:11px;border:none;background:none;color:var(--mut)}
+#sitemap.min svg,#sitemap.min .cap .n{display:none}
+#inview{right:14px;bottom:52px;width:232px;padding:11px 12px;z-index:15;display:none}
+#inview .btnrow{margin-top:9px}#inview .btnrow button{width:100%}
+#inview .thumb svg{max-height:132px}
+#inview .zone{font-size:14px;font-weight:800;letter-spacing:-.01em}
+#inview .zsub{font-family:var(--mono);font-size:10.5px;color:var(--cyan);margin:2px 0 9px}
+#inview .thumb{margin-bottom:9px}
+#inview .erow{display:flex;gap:8px;font-size:12px;padding:3.5px 0;cursor:pointer;color:#dddacd}
+#inview .erow:hover{color:#fff}
+#inview .erow .tag{font-family:var(--mono);font-size:10.5px;font-weight:700;color:var(--lime);min-width:50px}
+#inview .erow .d{margin-left:auto;color:var(--mut);font-family:var(--mono);font-size:10.5px}
+/* hint + progress */
+#hint{left:50%;bottom:9px;transform:translateX(-50%);padding:6px 16px;opacity:.88;border-radius:999px;
+  font-family:var(--mono);font-size:10px;letter-spacing:.02em;color:#d8d5ca;white-space:nowrap;max-width:calc(100vw - 24px);
+  overflow:hidden;text-overflow:ellipsis;z-index:12}
+#hint b{color:var(--lime);font-weight:700}
+#progress{left:0;bottom:0;height:3px;background:var(--lime);width:0;z-index:25;transition:width .3s linear}
+/* tour */
+#tour{left:50%;bottom:64px;transform:translateX(-50%);width:min(560px,calc(100vw - 32px));padding:18px 20px;display:none;z-index:22}
+#tour.open{display:block}
+#tour .chap{font-family:var(--mono);font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--cyan)}
+#tour h3{font-size:19px;font-weight:800;margin:4px 0 6px;letter-spacing:-.01em}
+#tour p{font-size:13.5px;line-height:1.55;color:#e3e0d4}
+#tour .tbtns{display:flex;gap:7px;margin-top:14px;align-items:center}
+#tour .tbtns .sp{flex:1}
+.quizopt{display:block;width:100%;text-align:left;border-radius:10px;padding:10px 13px;margin-top:7px;font-size:13px}
+.quizopt.right{background:rgba(87,217,119,.22);border-color:#57d977}
+.quizopt.wrong{background:rgba(255,107,94,.20);border-color:var(--red)}
+/* SLD overlay */
+#sld{position:fixed;inset:3.5% 3%;z-index:50;display:none;flex-direction:column;background:#f4f1e8;color:#14181d;
+  border-radius:18px;box-shadow:0 30px 90px rgba(0,0,0,.55);overflow:hidden}
+#sld.open{display:flex;animation:slidein .3s ease}
+#sld .head{display:flex;align-items:center;gap:12px;padding:14px 18px;border-bottom:1px solid #ddd6c4;flex-wrap:wrap}
+#sld .head h3{font-size:16px;font-weight:800;letter-spacing:-.01em}
+#sld .head .sheet{font-family:var(--mono);font-size:11px;color:#6a6f63}
+#sld .head select{font-family:var(--sans);font-size:12.5px;font-weight:600;border:1px solid #cfc8b2;
+  border-radius:999px;padding:6px 10px;background:#fffdf4;color:#14181d}
+#sld .head button{background:#fffdf4;color:#14181d;border-color:#cfc8b2}
+#sld .head button:hover{background:#efe9d6}
+#sld .head .sp{flex:1}
+#sldView{flex:1;overflow:hidden;cursor:grab;position:relative;
+  background:linear-gradient(#e7e1d2 1px,transparent 1px),linear-gradient(90deg,#e7e1d2 1px,transparent 1px);
+  background-size:28px 28px;background-color:#faf7ee}
+#sldView:active{cursor:grabbing}
+#sldSvg{position:absolute;left:0;top:0;transform-origin:0 0}
+#sldSvg .sym{cursor:pointer}
+#sldSvg .sym:hover .hl{opacity:.35}
+#sldSvg .hl{opacity:0;fill:#d8f26e;transition:opacity .15s}
+#sldSvg .sym.sel .hl{opacity:.55}
+#sld .foot{padding:9px 18px;border-top:1px solid #ddd6c4;font-family:var(--mono);font-size:10.5px;color:#6a6f63;
+  display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+/* joystick */
+#joy{left:22px;bottom:96px;width:118px;height:118px;border-radius:50%;display:none;z-index:18;
+  background:rgba(16,19,23,.45);border:1px solid var(--line);touch-action:none}
+#joyKnob{position:absolute;left:50%;top:50%;width:50px;height:50px;border-radius:50%;
+  background:rgba(244,241,232,.85);transform:translate(-50%,-50%)}
+body.touch.walk #joy{display:block}
+body.touch #hint{display:none}
+body.touch #sitemap{display:none}
+body.touch #inview{bottom:16px;width:210px}
+body.touch #title{max-width:210px;padding:9px 12px}
+body.touch #title .sub{display:none}
+body.touch #searchWrap{top:auto;bottom:16px;width:min(340px,calc(100vw - 250px));left:16px;transform:none}
+body.touch #results{position:absolute;bottom:calc(100% + 8px);left:0;right:0}
+body.touch #inspect{top:70px;max-height:calc(100vh - 230px)}
+body.touch #route{bottom:150px}
+body.touch #tour{bottom:150px}
+#loading{position:fixed;inset:0;z-index:100;background:#0e141b;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;gap:14px;transition:opacity .6s}
+#loading.done{opacity:0;pointer-events:none}
+#loading .lg{font-size:26px;font-weight:800;letter-spacing:-.02em}
+#loading .lg em{font-style:normal;color:var(--lime)}
+#loading .bar{width:210px;height:3px;background:rgba(244,241,232,.15);border-radius:3px;overflow:hidden}
+#loading .bar i{display:block;height:100%;width:40%;background:var(--lime);border-radius:3px;animation:ld 1.1s ease-in-out infinite alternate}
+@keyframes ld{from{transform:translateX(-60%)}to{transform:translateX(210%)}}
+#loading .ls{font-family:var(--mono);font-size:11px;color:var(--mut)}
+@media (max-width:900px){
+  #title{max-width:225px} #title .sub{display:none}
+  #controls{max-width:60vw;top:auto;bottom:64px;right:16px}
+  #inview{display:none}
+  #sitemap{bottom:150px;width:168px}
+  #inspect{width:300px}
+  #route{bottom:150px}
+}
+</style>
+</head>
+<body>
+<canvas id="scene"></canvas>
+<div id="chips"></div>
+<div id="tooltip" class="panel"><div class="t"></div><div class="s"></div></div>
+
+<div id="title" class="ui panel">
+  <div class="brand">Flash<em>over</em> Plant Walk</div>
+  <div class="sub">66/11 kV air-insulated substation. Walk the yard, search any tag, follow the power path.</div>
+  <div class="zone" id="titleZone">Overview · Yard 116 x 72 m</div>
+  <div class="credit">Equipment models: Vinish (vinish.dev), CC BY 4.0</div>
+</div>
+
+<div id="searchWrap" class="ui">
+  <div id="searchBox" class="panel">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#f2efe6" stroke-width="2.4"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.8-3.8"/></svg>
+    <input id="search" type="text" placeholder="Search tag or equipment" autocomplete="off" spellcheck="false">
+    <kbd>/</kbd>
+  </div>
+  <div id="results" class="panel"></div>
+</div>
+
+<div id="controls" class="ui">
+  <div class="grp panel">
+    <button id="btnStep" class="primary">Step inside</button>
+    <button id="btnTour">Tour</button><span class="sep"></span>
+    <button id="btnOrbit" class="on">Orbit</button>
+    <button id="btnWalk">Walk</button>
+    <button id="btnFly">Fly</button><span class="sep"></span>
+    <button id="btnXray">X-Ray</button>
+    <button id="btnSld">SLD</button>
+    <button id="btnInview" title="Toggle in-view panel">In view</button>
+    <button id="btnHome">Home</button>
+    <button id="btnHide">Hide</button>
+  </div>
+</div>
+
+<aside id="inspect" class="ui panel"></aside>
+
+<section id="route" class="ui panel"></section>
+
+<div id="sitemap" class="ui panel">
+  <svg id="mapSvg" viewBox="0 0 180 112" aria-label="Site map"></svg>
+  <div class="cap"><span>Site map · camera</span><span class="n">N up</span><button id="mapMin" title="Collapse">–</button></div>
+</div>
+
+<div id="inview" class="ui panel"></div>
+
+<section id="tour" class="ui panel"></section>
+
+<div id="joy" class="ui"><div id="joyKnob"></div></div>
+<div id="hint" class="ui panel"></div>
+<div id="progress" class="ui"></div>
+
+<div id="sld" role="dialog" aria-label="Single-line diagram">
+  <div class="head">
+    <h3>Single-line diagram</h3>
+    <span class="sheet" id="sldSheetNo">DWG E-101 · Rev C</span>
+    <select id="sldSheet">
+      <option value="all">All sheets: full SLD</option>
+      <option value="hv">E-101 · HV bays + busbar</option>
+      <option value="lv">E-102 · Transformers + LV</option>
+      <option value="aux">E-103 · Aux, DC + metering</option>
+    </select>
+    <span class="sp"></span>
+    <button id="sldZoomOut">–</button><button id="sldZoomIn">+</button>
+    <button id="sldFit">Fit</button>
+    <button id="sldClose">Close · M</button>
+  </div>
+  <div id="sldView"></div>
+  <div class="foot"><span>Click a symbol to fly to the equipment. Layout inferred from the yard model.</span><span>VOLTWORKS · 66/11 kV AIS</span></div>
+</div>
+
+<div id="loading">
+  <div class="lg">Flash<em>over</em> Plant Walk</div>
+  <div class="bar"><i></i></div>
+  <div class="ls">Building the yard</div>
+</div>
+
+<script>
+(function(){
+'use strict';
+function loadThree(cb){
+  var tries=['assets/three/three.min.js?v=5', /* versioned: stale CDN/browser cache cannot pin old build */'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js'];
+  (function next(i){
+    if(window.THREE){cb();return}
+    if(i>=tries.length){document.querySelector('#loading .ls').textContent='3D library failed to load. Check connection and reload.';return}
+    var s=document.createElement('script');s.src=tries[i];
+    s.onload=function(){window.THREE?cb():next(i+1)};
+    s.onerror=function(){next(i+1)};
+    document.head.appendChild(s);
+  })(0);
+}
+loadThree(main);
+function main(){
+var THREE=window.THREE;
+var $=function(id){return document.getElementById(id)};
+var clamp=function(v,a,b){return Math.max(a,Math.min(b,v))};
+var lerp=function(a,b,t){return a+(b-a)*t};
+var esc=function(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})};
+
+/* ================= DATA: 40 equipment, 32 connections =================
+   Layout authored compact then spread x3.4 / z2.7 to a 116 x 72 m yard,
+   same model as the VoltWorks calculators. 1 unit = 1 m. */
+var DIM={grid:[16,15,2.5],gantry:[13,11.5,2],bus:[38,7.5,3],isolator:[4.2,5.2,1.6],
+  earthSwitch:[3,4.4,1.4],brk:[4.4,5.8,2.4],ct:[4.2,5,1.4],vt:[4.2,5,1.4],arrester:[4.2,4.8,1.4],
+  tx:[7.5,5.6,4.6],bldg:[20,4.6,9],switchgear:[16,3.2,2.2],cap:[8,3.6,3.2],mast:[.8,20,.8],
+  motor:[3.4,2,2],load:[3.6,2.8,2]};
+var E=[];
+function add(id,kind,label,sub,x,z,w,h,d,load,zone,sheet,pri){
+  var dm=DIM[kind];
+  E.push({id:id,kind:kind,label:label,sub:sub,x:x*3.4,z:z*2.7,
+    w:dm?dm[0]:w*1.5,h:dm?dm[1]:h*1.25,d:dm?dm[2]:d*1.5,
+    load:load||0,zone:zone,sheet:sheet,pri:pri||5,
+    tag:id.toUpperCase().replace('HV','HV').replace('LVSW','LVSW')});
+}
+add('grid','grid','Grid infeed gantry','66 kV incoming',-12.5,-9.5,9,7.2,1.2,.55,'HV Bay 1','hv',1);
+add('gantry','gantry','HV gantry','Overhead line termination',-12.5,-5.2,7,5.6,1,.55,'HV Bay 1','hv',2);
+add('iso1','isolator','Line isolator','66 kV · 1250 A',-6.8,-6.2,2.4,3.1,.9,.55,'HV Bay 1','hv',4);
+add('es1','earthSwitch','Line earth switch','66 kV · 25 kA 1 s',-6.8,-3.4,1.8,2.6,.8,.1,'HV Bay 1','hv',7);
+add('brk','brk','Vacuum circuit breaker','B1 · 66 kV · 31.5 kA',-3.6,-6.2,2.6,3.4,1.4,.55,'HV Bay 1','hv',3);
+add('ct1','ct','Current transformers','400/5 A · metering + protection',-0.6,-6.2,2.4,2.9,.7,.55,'HV Bay 1','hv',5);
+add('hvbus','bus','66 kV Busbar A','BUS-A · 66 kV · 1600 A · double busbar',3.2,-7.6,10,4.6,2.2,.6,'Busbar','hv',1);
+add('busb','bus','66 kV Busbar B','BUS-B · 66 kV · 1600 A · double busbar',3.2,-9.6,10,4.6,2.2,.6,'Busbar','hv',1);
+add('bc','brk','Bus coupler breaker','BC · 66 kV · 31.5 kA · normally closed',3.2,-8.6,2.6,3.4,1.4,.5,'Busbar','hv',3);
+add('sel1','isolator','Bay 1 bus selector isolators','To Bus A closed · Bus B open',1.2,-6.2,2.4,3.1,.9,.55,'HV Bay 1','hv',6);
+add('sel2','isolator','Bay 2 bus selector isolators','To Bus B closed · Bus A open',1.2,-12.2,2.4,3.1,.9,.5,'HV Bay 2','hv',6);
+add('selt1','isolator','T1 bus selector isolators','From Bus A closed · Bus B open',2.8,-4.4,2.4,3.1,.9,.72,'Transformers','hv',6);
+add('selt2','isolator','T2 bus selector isolators','From Bus B closed · Bus A open',8.6,-4.4,2.4,3.1,.9,.58,'Transformers','hv',6);
+add('vt2','vt','Voltage transformers Bus B','66000/110 V · metering',3.5,-12.2,2.4,2.9,.7,.3,'Busbar','hv',6);
+add('vt1','vt','Voltage transformers','66000/110 V · metering',2.2,-6.2,2.4,2.9,.7,.3,'Busbar','hv',6);
+add('arr1','arrester','Surge arresters','54 kV · 10 kA ZnO',5.2,-6.2,2.4,2.7,.6,.2,'Busbar','hv',6);
+add('mast1','mast','Lighting + lightning mast','20 m galvanised',-15.6,7.6,.6,12,.6,0,'Auxiliary','aux',8);
+add('tx','tx','Power transformer T1','7.5 MVA · 66/11 kV · Dyn11 · ONAN',2.8,-1.2,3.6,3.4,2.2,.72,'Transformers','lv',1);
+add('ngr','resistor','Neutral earthing resistor','11 kV · 400 A 10 s',6.2,-1,1.2,1.6,.9,.1,'Transformers','lv',7);
+add('lvsw','switchgear','11 kV switchgear lineup','11 kV · 1600 A · Isc 18.4 kA',8.8,2.6,7.2,2.2,1,.68,'LV Distribution','lv',2);
+add('cap','cap','Capacitor bank','1200 kVar · PF 0.82 to 0.95',3.4,4.6,3.6,2.3,1.6,.75,'LV Distribution','lv',4);
+add('motor','motor','Motor starter load','750 kW · DOL starter',11.8,-3.4,2.2,1.5,1.1,.85,'LV Distribution','lv',5);
+add('load','load','Distribution load feeder','2.4 MW · PF 0.88',11.5,5.5,2,1.9,.9,.8,'LV Distribution','lv',5);
+add('bldg','bldg','Control building','Protection + SCADA',-8.5,4.8,10,3.4,5,0,'Control','aux',2);
+add('batt','battery','Battery + charger container','110 V DC',-2.05,6.8,3,2.4,1.6,.3,'Auxiliary','aux',6);
+add('hvac','hvac','HVAC condensers','2 x 7 kW cooling',1.8,7.4,2.4,1.2,.9,.4,'Auxiliary','aux',8);
+add('spare','spare','Spare feeder bay','66 kV · future feeder',-13.2,1.6,2.6,3,1,0,'HV Bay 1','hv',8);
+add('fp1','feeder','Feeder pillar FP1','415 V · 400 A',14.7,4.6,1.1,1.5,.6,.4,'LV Distribution','lv',8);
+add('drum1','drum','Cable drum store','XLPE spare cable + insulators',-14.6,6.2,3.2,1.9,1.6,0,'Auxiliary','aux',9);
+add('shed','shed','Maintenance toolshed','Tools, spares + PPE',14.6,-7.6,3.4,2.5,2.2,0,'Auxiliary','aux',9);
+add('prot1','feeder','Protection relay kiosk','Feeder protection · IEC 61850',-11.5,8.8,1.4,1.7,.7,.1,'Control','aux',7);
+add('met1','feeder','Metering cubicle','400/5 A CT · 110 V VT',0.9,-3.8,1.2,1.6,.6,.2,'Control','aux',7);
+add('jb1','feeder','HV cable junction box','66 kV XLPE · CBL-HV-01',-9.2,-8.7,.9,1.1,.5,.2,'HV Bay 1','hv',9);
+add('jb2','feeder','LV cable junction box','11 kV · CBL-LV-04',6.4,4.9,.9,1.1,.5,.2,'LV Distribution','lv',9);
+add('aux1','battery','Auxiliary supply cabinet','230 V AC + 110 V DC',-3.8,7,1.6,1.8,.8,.25,'Auxiliary','aux',7);
+add('earth1','feeder','Earth grid test point','Earth grid · under 1 ohm target',-15.2,9.6,.7,.9,.5,0,'Auxiliary','aux',9);
+add('fdr2','feeder','Feeder pillar F2','415 V · 250 A',14.7,1.8,1.1,1.5,.6,.3,'LV Distribution','lv',8);
+add('fdr3','feeder','Feeder pillar F3','415 V · 250 A',14.7,7.4,1.1,1.5,.6,.35,'LV Distribution','lv',8);
+add('gantry2','gantry','HV gantry bay 2','Second overhead line termination',-12.5,-12.2,7,5.6,1,.5,'HV Bay 2','hv',2);
+add('iso2','isolator','Line isolator bay 2','66 kV · 1250 A',-6.8,-12.2,2.4,3.1,.9,.5,'HV Bay 2','hv',4);
+add('brk2','brk','Circuit breaker bay 2','B2 · 66 kV · 31.5 kA',-3.6,-12.2,2.6,3.4,1.4,.5,'HV Bay 2','hv',3);
+add('ct2','ct','Current transformers bay 2','800/5 A · protection',-0.6,-12.2,2.4,2.9,.7,.5,'HV Bay 2','hv',5);
+add('arr2','arrester','Surge arresters bay 2','54 kV · 10 kA ZnO',5.2,-12.2,2.4,2.7,.6,.2,'HV Bay 2','hv',6);
+add('tx2','tx','Power transformer T2','7.5 MVA · parallel operation · ONAN',8.6,-1.2,3.6,3.4,2.2,.58,'Transformers','lv',1);
+add('mast2','mast','Lightning mast NE','20 m galvanised · shield wire',15.8,-11.5,.6,12,.6,0,'Auxiliary','aux',8);
+add('mast3','mast','Lightning mast SW','20 m galvanised · shield wire',-15.8,11,.6,12,.6,0,'Auxiliary','aux',8);
+add('auxtx','tx','Auxiliary transformer','11/0.415 kV · station supply',-13.5,10.5,2.2,2.6,1.6,.2,'Auxiliary','aux',5);
+add('cap2','cap','Capacitor bank stage 2','Detuned · harmonic filter reactor',8.5,4.6,3.6,2.3,1.6,.5,'LV Distribution','lv',4);
+/* Double busbar, single breaker (default): Bay1+T1 on Bus A, Bay2+T2 on
+   Bus B, bus coupler BC closed. Each circuit has selector isolators to
+   both buses; only the closed selector is in CONNS/PHYS. */
+var CONNS=[['grid','gantry'],['gantry','iso1'],['iso1','brk'],['brk','ct1'],['ct1','sel1'],['sel1','hvbus'],
+ ['hvbus','selt1'],['selt1','tx'],['hvbus','vt1'],['hvbus','arr1'],['iso1','es1'],['tx','ngr'],['tx','lvsw'],
+ ['lvsw','motor'],['lvsw','load'],['lvsw','cap'],['lvsw','fp1'],['busb','spare'],
+ ['gantry2','iso2'],['iso2','brk2'],['brk2','ct2'],['ct2','sel2'],['sel2','busb'],['busb','vt2'],['busb','arr2'],
+ ['busb','selt2'],['selt2','tx2'],['hvbus','bc'],['bc','busb'],['tx2','lvsw'],['lvsw','cap2'],['lvsw','auxtx'],['brk','prot1'],
+ ['ct1','met1'],['gantry','jb1'],['lvsw','jb2'],['batt','aux1'],['lvsw','fdr2'],['lvsw','fdr3']];
+var byId={}; E.forEach(function(e){byId[e.id]=e});
+var NEIGH={}; E.forEach(function(e){NEIGH[e.id]=[]});
+CONNS.forEach(function(c){NEIGH[c[0]].push(c[1]);NEIGH[c[1]].push(c[0])});
+var TAGNAME={grid:'GRID',gantry:'GANTRY',gantry2:'GANTRY2',iso1:'ISO1',iso2:'ISO2',es1:'ES1',
+ brk:'BRK',brk2:'BRK2',bc:'BC',ct1:'CT1',ct2:'CT2',hvbus:'BUS-A',busb:'BUS-B',vt1:'VT1',vt2:'VT2',arr1:'ARR1',arr2:'ARR2',sel1:'SEL1',sel2:'SEL2',selt1:'SELT1',selt2:'SELT2',
+ tx:'TX',tx2:'TX2',ngr:'NGR',lvsw:'LVSW',cap:'CAP',cap2:'CAP2',motor:'MOTOR',load:'LOAD',
+ bldg:'BLDG',batt:'BATT',hvac:'HVAC',spare:'SPARE',fp1:'FP1',drum1:'DRUM',shed:'SHED',
+ prot1:'PROT1',met1:'MET1',jb1:'JB1',jb2:'JB2',aux1:'AUX1',earth1:'EARTH1',fdr2:'FDR2',
+ fdr3:'FDR3',mast1:'MAST1',mast2:'MAST2',mast3:'MAST3',auxtx:'AUXTX'};
+E.forEach(function(e){e.tag=TAGNAME[e.id]||e.id.toUpperCase()});
+var INST={ct:1,vt:1,arrester:1};
+var IO={jb1:1,jb2:1,earth1:1,fp1:1,fdr2:1,fdr3:1,met1:1,prot1:1};
+var ZONES=['HV Bay 1','HV Bay 2','Busbar','Transformers','LV Distribution','Control','Auxiliary'];
+var SHEETNO={hv:'DWG E-101 · Rev C',lv:'DWG E-102 · Rev B',aux:'DWG E-103 · Rev A'};
+var ROUTES=[
+ {id:'bay1',name:'Bay 1 infeed',color:'#ffb224',medium:'66 kV power',
+  stops:['grid','gantry','iso1','brk','ct1','sel1','hvbus'],
+  detail:'Grid power lands on the infeed gantry, crosses the line isolator and breaker, is metered by the CTs and joins Busbar A through the bus selector isolators.',
+  quiz:{q:'Which device interrupts fault current on Bay 1?',opts:['Line isolator ISO1','Vacuum breaker BRK','Surge arrester ARR1'],a:1}},
+ {id:'bay2',name:'Bay 2 infeed',color:'#39c2c9',medium:'66 kV power',
+  stops:['gantry2','iso2','brk2','ct2','sel2','busb'],
+  detail:'Bay 2 lands on Bus B through its selector isolators. The bus coupler ties Bus A and Bus B, so either infeed can carry the station while one bus is maintained.',
+  quiz:{q:'Why two line bays?',opts:['Higher voltage','Maintenance redundancy','Lower losses only'],a:1}},
+ {id:'t1',name:'Transformer T1 supply',color:'#ff9a3d',medium:'66 to 11 kV',
+  stops:['hvbus','selt1','tx','ngr','lvsw'],
+  detail:'T1 steps 66 kV down to 11 kV. The neutral earthing resistor limits earth fault current before power reaches the switchgear lineup.',
+  quiz:{q:'What does the NGR limit?',opts:['Load current','Earth fault current','Tap changer steps'],a:1}},
+ {id:'dist',name:'11 kV distribution',color:'#d8f26e',medium:'11 kV power',
+  stops:['tx2','lvsw','cap','motor','load'],
+  detail:'T2 feeds the 11 kV lineup in parallel with T1. Capacitor banks hold power factor up while motor and distribution feeders draw the load.',
+  quiz:{q:'Capacitor banks mainly correct what?',opts:['Voltage angle','Power factor','Frequency'],a:1}},
+ {id:'aux',name:'Station aux + DC',color:'#c792ea',medium:'415 V AC + 110 V DC',
+  stops:['lvsw','auxtx','aux1','batt','bldg'],
+  detail:'The auxiliary transformer supplies station services. The battery container holds 110 V DC for protection and breaker tripping if AC is lost.',
+  quiz:{q:'110 V DC is kept for what?',opts:['Lighting only','Protection + tripping','HVAC motors'],a:1}}
+];
+
+/* ================= RENDERER / SCENE ================= */
+var canvas=$('scene');
+var renderer=new THREE.WebGLRenderer({canvas:canvas,antialias:true});
+renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.5));
+renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.outputEncoding=THREE.sRGBEncoding;
+renderer.toneMapping=THREE.ACESFilmicToneMapping; renderer.toneMappingExposure=0.99;
+var scene=new THREE.Scene();
+scene.fog=new THREE.Fog(0xdccfae,150,640); /* atmospheric haze: hills/trees fall off, yard stays clear */
+var camera=new THREE.PerspectiveCamera(46,1,.1,1600);
+/* Iteration 7: state changes must paint even if rAF is throttled or the
+   verifier frame rate is very low. One synchronous render per user action,
+   re-entry guarded, no loop recursion (render itself schedules nothing). */
+var _forceRendering=false;
+function forceRender(){
+  if(_forceRendering||!renderer||!scene||!camera)return;
+  _forceRendering=true;
+  try{
+    camera.updateMatrixWorld();
+    renderer.render(scene,camera);
+    if(typeof updateChips==='function')updateChips();
+  }finally{_forceRendering=false}
+}
+
+/* sky dome gradient */
+var sky=new THREE.Mesh(new THREE.SphereGeometry(900,24,14),new THREE.ShaderMaterial({
+  side:THREE.BackSide,depthWrite:false,fog:false,
+  uniforms:{top:{value:new THREE.Color(0x5d82a4)},mid:{value:new THREE.Color(0xc6c9b4)},bot:{value:new THREE.Color(0xe9d2a2)}},
+  vertexShader:'varying vec3 vP; void main(){vP=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',
+  fragmentShader:'uniform vec3 top;uniform vec3 mid;uniform vec3 bot;varying vec3 vP;'+
+   'void main(){float h=normalize(vP).y; vec3 c=h>0.18?mix(mid,top,smoothstep(0.18,0.65,h)):mix(bot,mid,smoothstep(-0.08,0.18,h));'+
+   'gl_FragColor=vec4(c,1.0);}'
+}));
+scene.add(sky);
+var hemi=new THREE.HemisphereLight(0xc4cfd4,0x6f6248,.46); scene.add(hemi);
+var sun=new THREE.DirectionalLight(0xffc98c,2.25);
+sun.position.set(-118,86,64); sun.castShadow=true;
+sun.shadow.mapSize.set(2048,2048);
+sun.shadow.camera.left=-82;sun.shadow.camera.right=82;sun.shadow.camera.top=70;sun.shadow.camera.bottom=-70;
+sun.shadow.camera.near=20;sun.shadow.camera.far=420;sun.shadow.bias=-0.0006;sun.shadow.radius=2;
+scene.add(sun); scene.add(sun.target);
+var fill=new THREE.DirectionalLight(0xaebfc6,.10); fill.position.set(-90,60,-80); scene.add(fill);
+
+/* ================= PROCEDURAL TEXTURES ================= */
+function canvasTex(size,fn,rx,ry){
+  var c=document.createElement('canvas');c.width=c.height=size;
+  fn(c.getContext('2d'),size);
+  var t=new THREE.CanvasTexture(c);
+  t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rx||1,ry||1);
+  t.anisotropy=8;t.encoding=THREE.sRGBEncoding;return t;
+}
+function speckle(g,s,n,cols,rMin,rMax){
+  for(var i=0;i<n;i++){g.fillStyle=cols[(Math.random()*cols.length)|0];
+    var r=rMin+Math.random()*(rMax-rMin);
+    g.beginPath();g.ellipse(Math.random()*s,Math.random()*s,r,r*.7,Math.random()*3,0,7);g.fill();}
+}
+var gravelTex=canvasTex(512,function(g,s){
+  g.fillStyle='#77705f';g.fillRect(0,0,s,s);
+  for(var i=0;i<26;i++){g.fillStyle=i%2?'rgba(84,78,64,.20)':'rgba(146,138,118,.16)';
+    g.beginPath();g.ellipse(Math.random()*s,Math.random()*s,40+Math.random()*110,24+Math.random()*60,Math.random()*3,0,7);g.fill();}
+  speckle(g,s,26000,['#655e4f','#857d6a','#57503f','#948b76','#6e6757','#4c4638'],.5,1.9);
+  speckle(g,s,2400,['#a39a86','#514a3c','#7c7462'],.8,2.4);
+},96,62);
+var grassTex=canvasTex(512,function(g,s){
+  g.fillStyle='#55603f';g.fillRect(0,0,s,s);
+  for(var i=0;i<34;i++){g.fillStyle=i%3?'rgba(74,86,52,.24)':'rgba(122,118,82,.18)';
+    g.beginPath();g.ellipse(Math.random()*s,Math.random()*s,36+Math.random()*120,20+Math.random()*66,Math.random()*3,0,7);g.fill();}
+  speckle(g,s,22000,['#48543a','#5f6d46','#3f4d34','#6d7a50','#7a7c58'],.5,2);
+},46,46);
+var hillTex=canvasTex(512,function(g,s){
+  g.fillStyle='#6d7458';g.fillRect(0,0,s,s);
+  for(var i=0;i<90;i++){g.fillStyle=i%3?'rgba(84,94,62,.30)':'rgba(140,138,104,.22)';
+    g.beginPath();g.ellipse(Math.random()*s,Math.random()*s,18+Math.random()*90,10+Math.random()*44,Math.random()*3,0,7);g.fill();}
+  for(var j=0;j<46;j++){g.strokeStyle='rgba(70,76,54,.28)';g.lineWidth=1+Math.random()*2.4;
+    g.beginPath();var x=Math.random()*s,y=Math.random()*s;g.moveTo(x,y);
+    g.quadraticCurveTo(x+40-Math.random()*80,y+26,x+90-Math.random()*180,y+60+Math.random()*60);g.stroke();}
+  speckle(g,s,16000,['#5c654c','#7a8062','#4e5a42','#8a8a6c'],.6,2.4);
+},10,4);
+var concTex=canvasTex(256,function(g,s){
+  g.fillStyle='#9d998e';g.fillRect(0,0,s,s);
+  speckle(g,s,4200,['#8d897e','#aaa69b','#7f7b70','#b5b1a5'],.6,2.2);
+  g.strokeStyle='rgba(90,88,80,.18)';g.lineWidth=1; /* faint joint only, no slab grid */
+  g.beginPath();g.moveTo(0,s/2);g.lineTo(s,s/2);g.stroke();
+},1,1);
+var wallTex=canvasTex(256,function(g,s){
+  g.fillStyle='#9b917c';g.fillRect(0,0,s,s);
+  speckle(g,s,2600,['#a89d86','#c2b8a2','#948a72','#7e7460'],.6,2);
+  g.strokeStyle='rgba(120,110,90,.35)';g.lineWidth=1;
+  for(var y=32;y<s;y+=32){g.beginPath();g.moveTo(0,y);g.lineTo(s,y);g.stroke();}
+},4,1);
+function metalTex(base,streak){
+  return canvasTex(256,function(g,s){
+    g.fillStyle=base;g.fillRect(0,0,s,s);
+    for(var i=0;i<640;i++){g.fillStyle=Math.random()<.16?'#6e4f33':streak;g.globalAlpha=.08+Math.random()*.17;
+      g.fillRect(Math.random()*s,0,1+Math.random()*2,s);}
+    g.globalAlpha=1;speckle(g,s,500,['rgba(60,55,45,.25)','rgba(255,255,255,.18)'],.5,1.6);
+  },1,1);
+}
+var roadTex=canvasTex(512,function(g,s){
+  g.fillStyle='#3f4145';g.fillRect(0,0,s,s); /* asphalt, blue-grey not brown */
+  for(var i=0;i<22;i++){g.fillStyle=i%2?'rgba(52,54,58,.35)':'rgba(74,76,80,.22)';
+    g.beginPath();g.ellipse(Math.random()*s,Math.random()*s,30+Math.random()*110,16+Math.random()*50,Math.random()*3,0,7);g.fill();}
+  speckle(g,s,34000,['#33363a','#4c4f54','#5d6066','#2c2f33','#6a6d70'],.4,1.5);
+  speckle(g,s,2600,['#7d7f7c','#24262a'],.5,1.2);
+  for(var j=0;j<7;j++){g.strokeStyle='rgba(28,29,32,.4)';g.lineWidth=1;
+    g.beginPath();var x=Math.random()*s,y=Math.random()*s;g.moveTo(x,y);
+    g.lineTo(x+30-Math.random()*60,y+40+Math.random()*70);g.stroke();} /* hairline cracks */
+},6,6);
+var fenceTex=canvasTex(128,function(g,s){
+  g.clearRect(0,0,s,s);g.strokeStyle='rgba(150,158,160,.95)';g.lineWidth=1.6;
+  for(var i=-s;i<s*2;i+=16){
+    g.beginPath();g.moveTo(i,0);g.lineTo(i+s,s);g.stroke();
+    g.beginPath();g.moveTo(i+s,0);g.lineTo(i,s);g.stroke();}
+},60,1.4);
+fenceTex.encoding=THREE.sRGBEncoding;
+
+var M={
+  gravel:new THREE.MeshStandardMaterial({map:gravelTex,roughness:1}),
+  grass:new THREE.MeshStandardMaterial({map:grassTex,roughness:1}),
+  concrete:new THREE.MeshStandardMaterial({map:concTex,roughness:.95}),
+  concDark:new THREE.MeshStandardMaterial({color:0x8f8b82,roughness:.95}),
+  road:new THREE.MeshStandardMaterial({map:roadTex,roughness:.98}),
+  galv:new THREE.MeshStandardMaterial({map:metalTex('#9aa3a6','#6e787c'),roughness:.48,metalness:.72}),
+  steel:new THREE.MeshStandardMaterial({color:0x6d767d,roughness:.42,metalness:.8}),
+  darkSteel:new THREE.MeshStandardMaterial({color:0x3c434a,roughness:.5,metalness:.7}),
+  copper:new THREE.MeshStandardMaterial({color:0x96704c,roughness:.35,metalness:.85}),
+  alu:new THREE.MeshStandardMaterial({color:0xc7ccd0,roughness:.32,metalness:.85}),
+  porcelain:new THREE.MeshStandardMaterial({color:0xcabfa8,roughness:.3,metalness:.05}),
+  porcelainBrown:new THREE.MeshStandardMaterial({color:0x5d4030,roughness:.34,metalness:.05}),
+  txTank:new THREE.MeshStandardMaterial({map:metalTex('#576257','#424c42'),roughness:.46,metalness:.55}),
+  txTank2:new THREE.MeshStandardMaterial({map:metalTex('#5f6a5e','#49534a'),roughness:.46,metalness:.55}),
+  cabinet:new THREE.MeshStandardMaterial({map:metalTex('#aeb6b4','#8b9491'),roughness:.5,metalness:.45}),
+  cabinetBlue:new THREE.MeshStandardMaterial({map:metalTex('#4d5f68','#3a494f'),roughness:.5,metalness:.45}),
+  wall:new THREE.MeshStandardMaterial({map:wallTex,roughness:.9}),
+  roof:new THREE.MeshStandardMaterial({color:0x5b564c,roughness:.9}),
+  glass:new THREE.MeshStandardMaterial({color:0x2c4a5a,roughness:.12,metalness:.6}),
+  glassLit:new THREE.MeshStandardMaterial({color:0x9fd4de,roughness:.15,metalness:.3,emissive:0x2a4a52,emissiveIntensity:.55}),
+  red:new THREE.MeshStandardMaterial({color:0x8f463c,roughness:.55,metalness:.3}),
+  yellow:new THREE.MeshStandardMaterial({color:0xbd943d,roughness:.55,metalness:.3}),
+  black:new THREE.MeshStandardMaterial({color:0x22262b,roughness:.7,metalness:.3}),
+  bogie:new THREE.MeshStandardMaterial({color:0x3a4148,roughness:.62,metalness:.45}),
+  rubber:new THREE.MeshStandardMaterial({color:0x2a2c2e,roughness:.95}),
+  wood:new THREE.MeshStandardMaterial({color:0x9a7a52,roughness:.9}),
+  trunk:new THREE.MeshStandardMaterial({color:0x4f4234,roughness:1}),
+  leaf:new THREE.MeshStandardMaterial({color:0x33482c,roughness:1,flatShading:true}),
+  leaf2:new THREE.MeshStandardMaterial({color:0x42563a,roughness:1,flatShading:true}),
+  leaf3:new THREE.MeshStandardMaterial({color:0x2a3f27,roughness:1,flatShading:true}),
+  leaf4:new THREE.MeshStandardMaterial({color:0x4d5f3c,roughness:1,flatShading:true}),
+  hill:new THREE.MeshStandardMaterial({map:hillTex,color:0x9aa184,roughness:1}),
+  hill2:new THREE.MeshStandardMaterial({map:hillTex,color:0x8b937c,roughness:1}),
+  fence:new THREE.MeshStandardMaterial({map:fenceTex,transparent:true,alphaTest:.12,side:THREE.DoubleSide,roughness:.5,metalness:.6}),
+  lampG:new THREE.MeshBasicMaterial({color:0x57d977}),
+  lampA:new THREE.MeshBasicMaterial({color:0xffb224})
+};
+var allMats=[]; Object.keys(M).forEach(function(k){allMats.push(M[k])});
+
+/* shared geometry helpers */
+var GEO={};
+function boxGeo(w,h,d){var k='b'+w+','+h+','+d;return GEO[k]||(GEO[k]=new THREE.BoxGeometry(w,h,d))}
+function cylGeo(rt,rb,h,seg){var k='c'+rt+','+rb+','+h+','+(seg||12);return GEO[k]||(GEO[k]=new THREE.CylinderGeometry(rt,rb,h,seg||12))}
+function box(parent,w,h,d,mat,x,y,z,ry){
+  var m=new THREE.Mesh(boxGeo(w,h,d),mat);m.position.set(x||0,y||0,z||0);
+  if(ry)m.rotation.y=ry;m.castShadow=true;m.receiveShadow=true;parent.add(m);return m;
+}
+function cyl(parent,rt,rb,h,mat,x,y,z,seg){
+  var m=new THREE.Mesh(cylGeo(rt,rb,h,seg),mat);m.position.set(x||0,y||0,z||0);
+  m.castShadow=true;m.receiveShadow=true;parent.add(m);return m;
+}
+function beam(parent,a,b,r,mat){
+  var dir=new THREE.Vector3().subVectors(b,a),len=dir.length();
+  var m=new THREE.Mesh(cylGeo(r,r,1,7),mat);
+  m.scale.y=len;m.position.copy(a).addScaledVector(dir,.5);
+  m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),dir.normalize());
+  m.castShadow=true;parent.add(m);return m;
+}
+function sagTube(parent,a,b,sag,r,mat){
+  var mid=a.clone().add(b).multiplyScalar(.5);mid.y-=sag;
+  var curve=new THREE.QuadraticBezierCurve3(a,mid,b);
+  var m=new THREE.Mesh(new THREE.TubeGeometry(curve,20,r,6,false),mat);
+  m.castShadow=true;parent.add(m);return curve;
+}
+/* porcelain insulator stack: core + sheds */
+function insulator(parent,x,y,z,h,r,mat){
+  var g=new THREE.Group();g.position.set(x,y,z);parent.add(g);
+  cyl(g,r*.55,r*.62,h,mat||M.porcelainBrown,0,h/2,0,10);
+  var n=Math.max(3,Math.round(h/.22));
+  for(var i=0;i<n;i++){
+    var yy=(i+.5)*h/n;
+    cyl(g,r,r*.82,h/n*.42,mat||M.porcelainBrown,0,yy,0,12);
+  }
+  cyl(g,r*.5,r*.5,.12,M.galv,0,h+.05,0,8);
+  return g;
+}
+function plinth(parent,w,d,h){
+  var p=box(parent,w,h||.28,d,M.concrete,0,(h||.28)/2,0);p.castShadow=false;
+  p.userData.xrayHide=true; /* low slab: ghost edge floated over navy ground */return p;
+}
+function lamp(parent,x,y,z,amber){
+  var m=new THREE.Mesh(new THREE.SphereGeometry(.09,10,8),amber?M.lampA:M.lampG);
+  m.position.set(x,y,z);parent.add(m);return m;
+}
+
+/* ================= EQUIPMENT BUILDERS (detailed, original) ================= */
+function latticeColumn(parent,x,z,h,w){
+  var g=new THREE.Group();g.position.set(x,0,z);parent.add(g);
+  var hw=w/2,tw=w*.28;
+  [[-hw,-hw],[hw,-hw],[-hw,hw],[hw,hw]].forEach(function(c){
+    beam(g,new THREE.Vector3(c[0],0,c[1]),new THREE.Vector3(c[0]*tw/hw,h,c[1]*tw/hw),.07,M.galv);
+  });
+  var levels=Math.max(3,Math.round(h/2.2));
+  for(var i=0;i<levels;i++){
+    var y0=i*h/levels,y1=(i+1)*h/levels;
+    var s0=lerp(1,tw/hw,y0/h)*hw,s1=lerp(1,tw/hw,y1/h)*hw;
+    [[-1,-1],[1,-1],[1,1],[-1,1]].forEach(function(c,j,arr){
+      var n=arr[(j+1)%4];
+      beam(g,new THREE.Vector3(c[0]*s0,y0,c[1]*s0),new THREE.Vector3(n[0]*s0,y0,n[1]*s0),.035,M.galv);
+      beam(g,new THREE.Vector3(c[0]*s0,y0,c[1]*s0),new THREE.Vector3(n[0]*s1,y1,n[1]*s1),.03,M.galv);
+    });
+  }
+  box(g,w+.7,.35,w+.7,M.concrete,0,.17,0);
+  return g;
+}
+function buildGantry(e,big){
+  var g=new THREE.Group(),h=e.h,w=e.w;
+  latticeColumn(g,-w/2+1,0,h,1.7); latticeColumn(g,w/2-1,0,h,1.7);
+  /* truss beam */
+  var y0=h-1.1;
+  beam(g,new THREE.Vector3(-w/2,y0,0),new THREE.Vector3(w/2,y0,0),.09,M.galv);
+  beam(g,new THREE.Vector3(-w/2,h,0),new THREE.Vector3(w/2,h,0),.09,M.galv);
+  var n=Math.round(w/1.6);
+  for(var i=0;i<=n;i++){
+    var x=-w/2+i*w/n;
+    beam(g,new THREE.Vector3(x,y0,0),new THREE.Vector3(x,h,0),.04,M.galv);
+    if(i<n)beam(g,new THREE.Vector3(x,y0,0),new THREE.Vector3(x+w/n,h,0),.032,M.galv);
+  }
+  /* hanging insulator strings + phase tails */
+  [-.32,0,.32].forEach(function(f){
+    var x=f*w;
+    insulator(g,x,y0-1.7,0,1.6,.17,M.porcelain);
+    cyl(g,.05,.05,.5,M.alu,x,y0-1.95,0,8);
+  });
+  if(big){ /* earth wire peak */
+    beam(g,new THREE.Vector3(0,h,0),new THREE.Vector3(0,h+1.6,0),.06,M.galv);
+  }
+  return g;
+}
+function buildTransformer(e,aux){
+  var g=new THREE.Group();
+  var W=aux?3.4:6.4,H=aux?2.5:3.7,D=aux?2.2:3.6;
+  /* bund + gravel pit */
+  var bundPit=box(g,W+2.6,.16,D+2.4,M.gravel,0,.08,0);bundPit.castShadow=false;bundPit.userData.xrayHide=true;
+  [[0,-(D/2+1.25),W+3.4,.24],[0,D/2+1.25,W+3.4,.24]].forEach(function(b){box(g,b[2],.34,b[3],M.concrete,b[0],.17,b[1]).userData.xrayHide=true});
+  [[-(W/2+1.6),0],[W/2+1.6,0]].forEach(function(b){box(g,.24,.34,D+2.7,M.concrete,b[0],.17,b[1]).userData.xrayHide=true});
+  /* rails + wheels */
+  [-D/3,D/3].forEach(function(z){box(g,W+3.1,.20,.16,M.steel,0,.32,z);box(g,W+3.1,.08,.34,M.darkSteel,0,.20,z)}); /* rails protrude past bund ends */
+  for(var sl=0;sl<13;sl++)box(g,.38,.14,D+1.5,M.wood,-W/2-1.15+sl*(W+2.3)/12,.12,0).userData.xrayHide=true; /* timber sleepers, ends clear of radiators */
+  [[-W/2+.8,-D/3],[W/2-.8,-D/3],[-W/2+.8,D/3],[W/2-.8,D/3]].forEach(function(c){
+    /* rail bogie: side frame pushed outboard past the radiator fin plane
+       (fins at D/2+.62) so frames + wheels read in T1 framing, not
+       occluded under the tank. Black frame, steel top chord, big wheel
+       discs on the outer face, yellow axle-box caps. */
+    var sgn=c[1]>0?1:-1,zo=c[1]+sgn*(aux?.55:.95);
+    box(g,1.45,.56,.16,M.bogie,c[0],.42,zo).castShadow=false;
+    box(g,1.45,.12,.20,M.steel,c[0],.72,zo);
+    box(g,1.45,.10,.20,M.steel,c[0],.16,zo);
+    [-.42,.42].forEach(function(dx){
+      var wh=cyl(g,.30,.30,.12,M.bogie,c[0]+dx,.32,zo+sgn*.10,20);wh.rotation.x=Math.PI/2;wh.castShadow=false;
+      cyl(g,.11,.11,.16,M.steel,c[0]+dx,.32,zo+sgn*.12,12).rotation.x=Math.PI/2;
+      box(g,.30,.30,.10,M.yellow,c[0]+dx,.58,zo+sgn*.10);
+      var rw=cyl(g,.27,.27,.10,M.bogie,c[0]+dx,.30,c[1],18);rw.rotation.x=Math.PI/2;rw.castShadow=false;});
+    box(g,.80,.16,.50,M.darkSteel,c[0],.66,c[1]);
+    beam(g,new THREE.Vector3(c[0],.62,c[1]),new THREE.Vector3(c[0],.62,zo),.05,M.steel);});
+  /* end bogie frames facing out along the rails, clear of radiators */
+  [-1,1].forEach(function(sx){
+    box(g,.18,.56,D*.92,M.bogie,sx*(W/2+.30),.42,0).castShadow=false;
+    box(g,.22,.12,D*.92,M.steel,sx*(W/2+.30),.72,0);
+    box(g,.22,.10,D*.92,M.steel,sx*(W/2+.30),.16,0);
+    [-D/3,D/3].forEach(function(z){
+      var ew=cyl(g,.28,.28,.12,M.bogie,sx*(W/2+.42),.32,z,20);ew.rotation.z=Math.PI/2;ew.castShadow=false;
+      box(g,.10,.28,.28,M.yellow,sx*(W/2+.46),.58,z);});});
+  var mat=e.id==='tx2'?M.txTank2:M.txTank;
+  box(g,W,H,D,mat,0,.45+H/2,0);
+  box(g,W+.25,.22,D+.25,mat,0,.45+H+.1,0); /* lid */
+  /* corrugated side ribs */
+  var ribs=Math.round(W/.55);
+  for(var i=0;i<ribs;i++){
+    var x=-W/2+.3+i*(W-.6)/(ribs-1);
+    box(g,.1,H-.5,.12,mat,x,.45+H/2,D/2+.05);
+  }
+  /* radiator banks both long sides: fin panels + headers */
+  [-1,1].forEach(function(s){
+    var fins=aux?5:9;
+    for(var i=0;i<fins;i++){
+      var x=-W/2+.55+i*(W-1.1)/(fins-1);
+      box(g,.14,H-1.45,.95,mat,x,.95+(H-1.45)/2,s*(D/2+.62));
+    }
+    var hd=cyl(g,.13,.13,W-.7,M.steel,0,H-.15,s*(D/2+.62),10);hd.rotation.z=Math.PI/2;
+    var hd2=cyl(g,.13,.13,W-.7,M.steel,0,.75,s*(D/2+.62),10);hd2.rotation.z=Math.PI/2;
+    if(!aux)for(var f=0;f<3;f++){ /* cooling fans: higher + smaller than
+       bogie wheels, square grille frame, never read as wheels */
+      var fx=-W/3+f*W/3,fy=2.28;
+      box(g,.78,.78,.06,M.darkSteel,fx,fy,s*(D/2+1.10));
+      var ring=new THREE.Mesh(new THREE.TorusGeometry(.31,.04,8,22),M.galv);
+      ring.position.set(fx,fy,s*(D/2+1.16));ring.castShadow=true;g.add(ring);
+      var disc=cyl(g,.29,.29,.05,M.black,fx,fy,s*(D/2+1.11),20);disc.rotation.x=Math.PI/2;
+      /* guard grille: concentric rings + straight bars, no radial spokes */
+      [.10,.18,.26].forEach(function(rr){
+        var gr=new THREE.Mesh(new THREE.TorusGeometry(rr,.013,6,26),M.galv);
+        gr.position.set(fx,fy,s*(D/2+1.18));g.add(gr);});
+      [-.18,-.09,0,.09,.18].forEach(function(off){
+        var chord=2*Math.sqrt(Math.max(.01,.29*.29-off*off));
+        box(g,.02,chord,.02,M.galv,fx+off,fy,s*(D/2+1.18));
+        box(g,chord,.02,.02,M.galv,fx,fy+off,s*(D/2+1.18));});
+      cyl(g,.08,.08,.16,M.darkSteel,fx,fy,s*(D/2+1.15),10).rotation.x=Math.PI/2;
+    }
+  });
+  /* conservator on supports + pipe */
+  var cy=.45+H+1.15;
+  [[-1.4],[1.4]].forEach(function(c){beam(g,new THREE.Vector3(c[0],.45+H,-D/7),new THREE.Vector3(c[0],cy,-D/7),.06,M.galv)});
+  var cons=cyl(g,.62,.62,W*.62,mat,0,cy,-D/7,18);cons.rotation.z=Math.PI/2;
+  [-W*.31,W*.31].forEach(function(x){
+    var cap=new THREE.Mesh(new THREE.SphereGeometry(.62,16,10),mat);
+    cap.position.set(x,cy,-D/7);cap.scale.x=.45;cap.castShadow=true;g.add(cap);});
+  beam(g,new THREE.Vector3(W*.2,cy-.5,-D/7),new THREE.Vector3(W*.2,.45+H,-D/7),.07,M.steel);
+  cyl(g,.16,.16,.3,M.glassLit,-W*.31-.1,cy,-D/7,10).rotation.z=Math.PI/2; /* oil gauge */
+  /* HV bushings (tall, angled slightly) + LV bushings */
+  var bh=aux?.95:1.75;
+  [-.3,0,.3].forEach(function(f){
+    var x=f*W;
+    cyl(g,.24,.32,.42,M.galv,x,.45+H+.3,D/5,12);
+    var ins=insulator(g,x,.45+H+.48,D/5,bh,.165,M.porcelainBrown);
+    ins.rotation.z=f*-.22;
+    cyl(g,.028,.028,.34,M.copper,x-f*bh*.22,.45+H+.48+bh+.14,D/5,8);
+  });
+  for(var i=0;i<4;i++){ /* LV bushings: distinct smaller set on the north
+       lid edge, outboard of the conservator, flange + palm, close-up legible */
+    var x=-W*.34+i*W*.225,lz=-D/2+.16;
+    box(g,.44,.10,.62,M.steel,x,.45+H+.08,lz+.1); /* mounting plate */
+    cyl(g,.20,.27,.30,M.galv,x,.45+H+.24,lz,14);
+    cyl(g,.26,.26,.08,M.steel,x,.45+H+.12,lz,14);
+    insulator(g,x,.45+H+.36,lz,1.08,.175,M.porcelain);
+    cyl(g,.045,.045,.34,M.copper,x,.45+H+1.58,lz,8);
+    box(g,.46,.06,.20,M.copper,x,.45+H+1.78,lz);
+    cyl(g,.07,.07,.10,M.copper,x,.45+H+1.84,lz,10);
+  }
+  if(!aux){ /* OLTC: side tank, drive cabinet, position indicator */
+    box(g,.85,H-.7,1.15,mat,W/2+.48,.45+(H-.7)/2,-D/5);
+    box(g,.95,.18,1.25,mat,W/2+.48,.45+H-.62,-D/5);
+    cyl(g,.20,.24,.8,M.porcelainBrown,W/2+.48,.45+H-.05,-D/5,12);
+    box(g,.55,1.05,.30,M.cabinet,W/2+.48,1.35,D/4);
+    cyl(g,.17,.17,.06,M.glassLit,W/2+.48,1.62,D/4+.17,16).rotation.x=Math.PI/2;
+    beam(g,new THREE.Vector3(W/2+.48,.45+H-.7,-D/5),new THREE.Vector3(W/2+.48,cy-.75,-D/7),.045,M.steel);
+  }
+  /* control kiosk on tank + valves + nameplate */
+  box(g,1.1,1.5,.35,M.cabinet,W/2-.8,1.5,D/2+.28);
+  box(g,.62,.44,.04,M.yellow,-W/2+.9,2.05,D/2+.09);
+  /* Buchholz pipe to conservator, relief stack, drain + sampling valves, earth straps */
+  beam(g,new THREE.Vector3(W*.2,.45+H+.12,-D/7),new THREE.Vector3(W*.2,cy-.55,-D/7),.055,M.steel);
+  box(g,.34,.3,.3,M.cabinet,W*.2,.45+H+.62,-D/7);
+  cyl(g,.11,.14,.85,M.steel,-W*.38,.45+H+.55,-D/3,10);
+  cyl(g,.17,.17,.12,M.red,-W*.38,.45+H+1.02,-D/3,10);
+  beam(g,new THREE.Vector3(W/2-.4,.75,D/2),new THREE.Vector3(W/2-.4,.75,D/2+.55),.05,M.steel);
+  var vw=new THREE.Mesh(new THREE.TorusGeometry(.17,.035,7,16),M.red);
+  vw.position.set(W/2-.4,.98,D/2+.55);vw.castShadow=true;g.add(vw);
+  [-W/2+.35,W/2-.35].forEach(function(x){
+    box(g,.09,1.15,.03,M.copper,x,.85,D/2+.07);});
+  [[-W/2+.5],[W/2-.5]].forEach(function(c){box(g,.1,.42,.3,M.steel,c[0],.45+H+.32,0)});
+  lamp(g,W/2-.8,2.42,D/2+.5,false);
+  return g;
+}
+function frameLegs(g,w,d,h){
+  [[-w/2,-d/2],[w/2,-d/2],[-w/2,d/2],[w/2,d/2]].forEach(function(c){
+    beam(g,new THREE.Vector3(c[0]*1.15,0,c[1]*1.15),new THREE.Vector3(c[0],h,c[1]),.06,M.galv);});
+  beam(g,new THREE.Vector3(-w/2,h*.45,-d/2),new THREE.Vector3(w/2,h*.45,-d/2),.035,M.galv);
+  beam(g,new THREE.Vector3(-w/2,h*.45,d/2),new THREE.Vector3(w/2,h*.45,d/2),.035,M.galv);
+  box(g,w+.9,.3,d+.9,M.concrete,0,.15,0);
+}
+function buildBreaker(e){
+  var g=new THREE.Group();
+  frameLegs(g,3.4,1.5,2.1);
+  box(g,3.8,.22,1.8,M.galv,0,2.2,0);
+  [-1.35,0,1.35].forEach(function(x){
+    cyl(g,.42,.46,1.5,M.cabinetBlue,x,3.05,0,16);           /* tank */
+    var dome=new THREE.Mesh(new THREE.SphereGeometry(.42,16,10),M.cabinetBlue);
+    dome.position.set(x,3.8,0);dome.scale.y=.55;dome.castShadow=true;g.add(dome);
+    insulator(g,x-.28,3.75,0,1.55,.17,M.porcelainBrown);
+    insulator(g,x+.28,3.75,0,1.55,.17,M.porcelainBrown);
+    cyl(g,.04,.04,.4,M.copper,x-.28,5.5,0,8);cyl(g,.04,.04,.4,M.copper,x+.28,5.5,0,8);
+  });
+  box(g,1.2,1.7,.55,M.cabinet,0,1.15,1.05);                  /* mechanism cabinet */
+  box(g,.5,.34,.04,M.glass,0,1.55,1.34);
+  lamp(g,.42,1.9,1.35,false);
+  return g;
+}
+function buildIsolator(e,earth){
+  var g=new THREE.Group();
+  frameLegs(g,3.3,1.1,2.3);
+  box(g,3.7,.18,1.3,M.galv,0,2.4,0);
+  [-1.35,0,1.35].forEach(function(x){
+    insulator(g,x-.55,2.5,0,2.1,.19,M.porcelain);
+    insulator(g,x+.55,2.5,0,2.1,.19,M.porcelain);
+    cyl(g,.14,.14,.22,M.copper,x-.55,4.72,0,10);
+    cyl(g,.14,.14,.22,M.copper,x+.55,4.72,0,10);
+    if(earth){ /* blade open, angled up */
+      beam(g,new THREE.Vector3(x-.55,4.8,0),new THREE.Vector3(x+.15,5.9,0),.05,M.copper);
+    }else{     /* blade closed across */
+      beam(g,new THREE.Vector3(x-.55,4.85,0),new THREE.Vector3(x+.55,4.85,0),.05,M.copper);
+      beam(g,new THREE.Vector3(x-.55,4.72,0),new THREE.Vector3(x+.55,4.72,0),.035,M.copper);
+    }
+  });
+  box(g,.8,1.25,.45,M.cabinet,1.95,.95,0);                   /* motor drive box */
+  cyl(g,.05,.05,2.3,M.steel,1.95,2.4,0,8);
+  return g;
+}
+function buildInstrument(e){
+  var g=new THREE.Group(),isVT=e.kind==='vt',isArr=e.kind==='arrester';
+  frameLegs(g,3.2,1,2);
+  box(g,3.6,.18,1.2,M.galv,0,2.1,0);
+  [-1.3,0,1.3].forEach(function(x){
+    if(isArr){
+      insulator(g,x,2.2,0,2.3,.21,M.porcelain);
+      var ring=new THREE.Mesh(new THREE.TorusGeometry(.42,.045,8,22),M.alu);
+      ring.rotation.x=Math.PI/2;ring.position.set(x,4.35,0);ring.castShadow=true;g.add(ring);
+      cyl(g,.04,.04,.5,M.copper,x,4.85,0,8);
+      box(g,.5,.7,.3,M.cabinet,x,.75,.75);                    /* surge counter */
+    }else if(isVT){
+      cyl(g,.4,.44,1,M.cabinetBlue,x,2.7,0,14);
+      insulator(g,x,3.2,0,1.6,.17,M.porcelainBrown);
+      cyl(g,.04,.04,.45,M.copper,x,5,0,8);
+      box(g,.55,.4,.06,M.glass,x,2.75,.44);
+    }else{ /* CT: head tank on porcelain column */
+      insulator(g,x,2.2,0,1.9,.2,M.porcelainBrown);
+      var head=cyl(g,.34,.34,1.05,M.cabinetBlue,x,4.35,0,14);head.rotation.z=Math.PI/2;
+      cyl(g,.04,.04,.5,M.copper,x-.35,4.85,0,8);
+      cyl(g,.04,.04,.5,M.copper,x+.35,4.85,0,8);
+      box(g,.6,.85,.35,M.cabinet,x,.72,.72);                  /* secondary box */
+    }
+  });
+  return g;
+}
+function buildBus(e){
+  var g=new THREE.Group(),L=e.w;
+  plinth(g,L+2,5.4,.22);
+  [-2.2,0,2.2].forEach(function(z){
+    var tube=cyl(g,.09,.09,L,M.alu,0,7.5,z,12);tube.rotation.z=Math.PI/2;
+    for(var x=-L/2+2;x<=L/2-1;x+=6.3){
+      insulator(g,x,.22,z,5.6,.2,M.porcelain);
+      beam(g,new THREE.Vector3(x,5.95,z),new THREE.Vector3(x,7.45,z),.05,M.galv);
+      box(g,1.1,.22,1.1,M.concrete,x,.32,z);
+    }
+    /* droppers down to bay level at ends */
+    [-1,1].forEach(function(sd){
+      insulator(g,sd*(L/2+3.4),.22,z,4.9,.19,M.porcelain);
+      box(g,1.1,.22,1.1,M.concrete,sd*(L/2+3.4),.32,z);
+      sagTube(g,new THREE.Vector3(sd*(L/2-1),7.5,z),
+        new THREE.Vector3(sd*(L/2+3.4),5.35,z),.45,.032,M.darkSteel);
+    });
+  });
+  return g;
+}
+function buildCap(e){
+  var g=new THREE.Group();
+  plinth(g,10.6,4,.26);
+  [[-3.6,-1.4],[3.6,-1.4],[-3.6,1.4],[3.6,1.4]].forEach(function(c){
+    beam(g,new THREE.Vector3(c[0],.26,c[1]),new THREE.Vector3(c[0],3.1,c[1]),.06,M.galv);});
+  [-1.45,1.45].forEach(function(z){
+    box(g,7.8,.12,.16,M.galv,0,1.72,z);box(g,7.8,.12,.16,M.galv,0,.62,z);});
+  for(var r=0;r<2;r++)for(var i=0;i<6;i++){
+    var x=-3.1+i*1.24,z=r?0.85:-0.85;
+    box(g,.94,1.5,.66,M.cabinetBlue,x,1.55,z);                 /* capacitor can, open rack */
+    box(g,.98,.1,.7,M.darkSteel,x,2.34,z);
+    for(var fin=0;fin<4;fin++)box(g,.06,1.34,.05,M.cabinetBlue,x-.36+fin*.24,1.55,z+(r?.36:-.36));
+    insulator(g,x-.24,2.39,z,.5,.085,M.porcelainBrown);
+    insulator(g,x+.24,2.39,z,.5,.085,M.porcelainBrown);
+  }
+  [-.85,.85].forEach(function(z){                              /* overhead bus bars on posts */
+    var bb=cyl(g,.035,.035,7.4,M.alu,0,3.05,z,8);bb.rotation.z=Math.PI/2;
+    [-3.55,3.55].forEach(function(x){insulator(g,x,1.78,z,1.22,.1,M.porcelain)});});
+  /* detuned reactor: stacked coil rings */
+  for(var i=0;i<5;i++){
+    var ring=new THREE.Mesh(new THREE.TorusGeometry(.5,.09,8,22),M.darkSteel);
+    ring.rotation.x=Math.PI/2;ring.position.set(4.6,.7+i*.42,0);ring.castShadow=true;g.add(ring);
+  }
+  insulator(g,4.6,.26,-.8,.5,.12,M.porcelain);insulator(g,4.6,.26,.8,.5,.12,M.porcelain);
+  return g;
+}
+function cabinetRow(g,n,w,h,d,mat,vents){
+  for(var i=0;i<n;i++){
+    var x=-((n-1)*w)/2+i*w;
+    box(g,w-.07,h,d,mat,x,h/2+.18,0);
+    box(g,w-.3,h-.55,.05,mat,x,h/2+.1,d/2+.03);
+    box(g,.05,.5,.07,M.darkSteel,x+w/2-.24,h/2+.15,d/2+.07);  /* handle */
+    if(vents)for(var v=0;v<4;v++)box(g,w-.5,.05,.03,M.darkSteel,x,.55+v*.17,d/2+.07);
+    box(g,.42,.26,.03,i%3?M.glass:M.glassLit,x,h-.55,d/2+.06);
+    lamp(g,x+w/2-.3,h-.28,d/2+.07,i%4===3);
+  }
+  box(g,n*w+.3,.16,d+.35,M.roof,0,h+.28,0);
+  box(g,n*w+.2,.2,d+.2,M.concrete,0,.1,0);
+}
+function buildSwitchgear(e){
+  var g=new THREE.Group();
+  plinth(g,17,3.6,.2);
+  cabinetRow(g,8,1.95,2.9,1.9,M.cabinet,true);
+  /* bus duct risers at back */
+  [-6,-2,2,6].forEach(function(x){
+    var duct=cyl(g,.17,.17,2.2,M.galv,x,3.6,-.7,10);
+    insulator(g,x,4.55,-.7,.55,.12,M.porcelain);
+  });
+  box(g,3.4,.7,.06,M.yellow,0,1.15,1.02);                      /* arc flash label band */
+  return g;
+}
+function buildBuilding(e){
+  var g=new THREE.Group(),W=19,D=8.4,H=4.3;
+  box(g,W+.8,.3,D+.8,M.concrete,0,.15,0);
+  box(g,W,H,D,M.wall,0,.3+H/2,0);
+  box(g,W+.7,.32,D+.7,M.roof,0,.3+H+.16,0);
+  box(g,W*.55,.5,D*.6,M.roof,-W*.16,.3+H+.55,0);               /* roof plant block */
+  for(var i=0;i<3;i++){                                        /* roof AC units */
+    box(g,1.7,.85,1.1,M.cabinet,3.5+i*2.3,.3+H+.72,-1.6);
+    var fan=cyl(g,.34,.34,.08,M.darkSteel,3.5+i*2.3,.3+H+1.18,-1.6,16);
+  }
+  /* windows front + side */
+  for(var i=0;i<6;i++){
+    var x=-W/2+2.2+i*2.9;
+    if(i===2)continue;
+    box(g,1.9,1.5,.08,i%2?M.glass:M.glassLit,x,2.75,D/2+.03);
+    box(g,2.05,.09,.14,M.galv,x,3.55,D/2+.05);
+  }
+  [-2.4,0,2.4].forEach(function(z){box(g,.08,1.5,1.7,M.glass,W/2+.03,2.75,z)});
+  /* door + canopy + steps */
+  box(g,1.25,2.5,.1,M.cabinetBlue,-W/2+2.2+2*2.9,1.55,D/2+.04);
+  box(g,2.2,.1,1.2,M.roof,-W/2+2.2+2*2.9,2.95,D/2+.6);
+  box(g,2,.18,1,M.concrete,-W/2+2.2+2*2.9,.36,D/2+.55);
+  box(g,2.6,.62,.07,M.darkSteel,-6.5,3.85,D/2+.05);            /* sign board */
+  lamp(g,-W/2+2.2+2*2.9+.85,2.75,D/2+.12,false);
+  /* cable entry trench to building */
+  box(g,1.1,.14,7,M.concDark,5.5,.07,D/2+3.4);
+  return g;
+}
+function buildCabinet(e,big){
+  var g=new THREE.Group();
+  var W=big?4.4:2.1,H=big?2.6:2,D=big?2.2:1.2;
+  plinth(g,W+.8,D+.8,.24);
+  if(big){ /* container with corrugation + doors */
+    box(g,W,H,D,M.cabinetBlue,0,.24+H/2,0);
+    for(var i=0;i<11;i++)box(g,.09,H-.2,.07,M.cabinetBlue,-W/2+.25+i*(W-.5)/10,.24+H/2,D/2+.03);
+    box(g,W+.2,.14,D+.2,M.roof,0,.24+H+.07,0);
+    box(g,1.05,2,.07,M.darkSteel,-W/2+.75,1.3,D/2+.06);
+    box(g,.8,.6,.05,M.glass,W/2-.8,1.95,D/2+.06);
+    for(var v=0;v<4;v++)box(g,1.1,.06,.04,M.darkSteel,W/2-.8,.8+v*.18,D/2+.06);
+  }else{
+    cabinetRow(g,1,W,H,D,M.cabinet,true);
+  }
+  lamp(g,W/2-.3,H+.05,D/2+.1,false);
+  return g;
+}
+function buildMotor(e){
+  var g=new THREE.Group();
+  plinth(g,4.4,2.8,.3);
+  box(g,3.6,.35,1.9,M.darkSteel,0,.48,0);
+  var body=cyl(g,.82,.82,2.5,M.cabinetBlue,-.25,1.5,0,20);body.rotation.z=Math.PI/2;
+  for(var i=0;i<9;i++){ /* cooling fins */
+    var fin=new THREE.Mesh(new THREE.TorusGeometry(.86,.045,6,22),M.cabinetBlue);
+    fin.rotation.y=Math.PI/2;fin.position.set(-1.35+i*.27,1.5,0);fin.castShadow=true;g.add(fin);
+  }
+  var cowl=cyl(g,.88,.8,.55,M.darkSteel,-1.75,1.5,0,20);cowl.rotation.z=Math.PI/2;
+  box(g,.95,.62,.8,M.cabinet,-.3,2.55,0);                      /* terminal box */
+  var shaft=cyl(g,.13,.13,.9,M.steel,1.35,1.5,0,12);shaft.rotation.z=Math.PI/2;
+  box(g,1.1,1.15,1.3,M.red,2.05,1.05,0);                       /* driven pump block */
+  var pipe=cyl(g,.24,.24,1.5,M.galv,2.05,2.3,0,12);
+  lamp(g,-.3,2.95,.45,false);
+  return g;
+}
+function buildMast(e){
+  var g=new THREE.Group();
+  latticeColumn(g,0,0,17.5,1.5);
+  beam(g,new THREE.Vector3(0,17.5,0),new THREE.Vector3(0,20.6,0),.05,M.galv); /* spike */
+  beam(g,new THREE.Vector3(-1.5,16.4,0),new THREE.Vector3(1.5,16.4,0),.05,M.galv);
+  [-1.3,0,1.3].forEach(function(x){
+    box(g,.55,.22,.4,M.darkSteel,x,16.15,.25);
+    box(g,.45,.05,.3,M.glassLit,x,16.02,.25);
+  });
+  box(g,.9,1.3,.5,M.cabinet,.95,.85,0);
+  return g;
+}
+function buildMisc(e){
+  var g=new THREE.Group();
+  if(e.kind==='hvac'){
+    plinth(g,4.6,2.2,.22);
+    [-1.15,1.15].forEach(function(x){
+      box(g,2,1.35,1.5,M.cabinet,x,.9,0);
+      var rec=cyl(g,.34,.34,.06,M.black,x,.95,.76,22);rec.rotation.x=Math.PI/2;
+      var ring=new THREE.Mesh(new THREE.TorusGeometry(.34,.022,6,26),M.steel);
+      ring.position.set(x,.95,.80);g.add(ring);
+      var ring2=new THREE.Mesh(new THREE.TorusGeometry(.20,.014,6,22),M.steel);
+      ring2.position.set(x,.95,.805);g.add(ring2);
+      cyl(g,.09,.09,.09,M.darkSteel,x,.95,.80,12).rotation.x=Math.PI/2;
+      for(var i=0;i<6;i++){var ha=i/6*Math.PI*2;
+        beam(g,new THREE.Vector3(x,.95,.81),
+          new THREE.Vector3(x+Math.cos(ha)*.33,.95+Math.sin(ha)*.33,.81),.011,M.steel);}
+      for(var lv=0;lv<4;lv++)box(g,1.7,.045,.03,M.darkSteel,x,.38+lv*.13,.77); /* louvres */
+    });
+  }else if(e.kind==='drum'){
+    [-1.6,1.2].forEach(function(x,i){
+      var r=i?1:.78;
+      [-.75,.75].forEach(function(z){
+        var fl=cyl(g,r,r,.14,M.wood,x,r+.05,z,20);fl.rotation.x=Math.PI/2;});
+      var core=cyl(g,r*.55,r*.55,1.4,M.black,x,r+.05,0,16);core.rotation.x=Math.PI/2;
+      var wind=cyl(g,r*.8,r*.8,1.15,M.rubber,x,r+.05,0,18);wind.rotation.x=Math.PI/2;
+    });
+    box(g,5.4,.18,2.6,M.concrete,0,.09,0);
+  }else if(e.kind==='shed'){
+    plinth(g,5.6,3.8,.24);
+    box(g,5,2.7,3.2,M.cabinet,0,1.6,0);
+    var roof=box(g,5.5,.14,3.7,M.roof,0,3.05,0);roof.rotation.z=.045;
+    box(g,1.15,2.1,.08,M.darkSteel,-1.2,1.3,1.64);
+    box(g,1.3,1,.07,M.glass,1.1,1.95,1.64);
+    for(var i=0;i<8;i++)box(g,.07,2.5,.05,M.cabinet,-2.3+i*.66,1.6,1.62);
+  }else if(e.kind==='spare'){
+    frameLegs(g,3.3,1.1,2.3);
+    box(g,3.7,.18,1.3,M.galv,0,2.4,0);
+    [-1.35,0,1.35].forEach(function(x){
+      insulator(g,x,2.5,0,2.1,.19,M.porcelain);
+      cyl(g,.13,.13,.2,M.copper,x,4.72,0,10);
+    });
+    box(g,2.2,.55,.06,M.yellow,0,1.25,.72);
+  }else if(e.kind==='resistor'){
+    plinth(g,2.6,2,.26);
+    box(g,1.9,1.9,1.4,M.cabinetBlue,0,1.22,0);
+    for(var i=0;i<6;i++)box(g,1.6,.07,.05,M.darkSteel,0,.65+i*.24,.73);
+    insulator(g,0,2.17,0,.8,.14,M.porcelainBrown);
+    box(g,.8,.45,.04,M.red,0,1.75,.73);
+  }else if(e.kind==='load'){
+    plinth(g,4.2,2.6,.26);
+    cabinetRow(g,2,1.8,2.3,1.5,M.cabinet,true);
+    [-1,0,1].forEach(function(x){insulator(g,x*1.1,2.75,-.4,.6,.11,M.porcelain)});
+  }else{ /* feeder pillars, kiosks, junction boxes */
+    var small=e.id==='jb1'||e.id==='jb2'||e.id==='earth1';
+    if(small){
+      plinth(g,1.7,1.3,.24);
+      box(g,1.15,1.25,.85,M.cabinet,0,.87,0);
+      box(g,1.3,.1,1,M.roof,0,1.55,0);
+      box(g,.5,.34,.04,M.yellow,0,1.05,.45);
+      if(e.id==='earth1')cyl(g,.06,.06,.8,M.copper,.75,.65,0,8);
+    }else{
+      plinth(g,2.7,1.9,.24);
+      cabinetRow(g,1,2,2.05,1.25,M.cabinet,true);
+    }
+  }
+  return g;
+}
+function buildEquip(e){
+  var g;
+  switch(e.kind){
+    case 'grid': g=buildGantry(e,true); break;
+    case 'gantry': g=buildGantry(e,false); break;
+    case 'tx': g=buildTransformer(e,e.id==='auxtx'); break;
+    case 'brk': g=buildBreaker(e); break;
+    case 'isolator': g=buildIsolator(e,false); break;
+    case 'earthSwitch': g=buildIsolator(e,true); break;
+    case 'ct': case 'vt': case 'arrester': g=buildInstrument(e); break;
+    case 'bus': g=buildBus(e); break;
+    case 'cap': g=buildCap(e); break;
+    case 'switchgear': g=buildSwitchgear(e); break;
+    case 'bldg': g=buildBuilding(e); break;
+    case 'battery': g=buildCabinet(e,e.id==='batt'); break;
+    case 'motor': g=buildMotor(e); break;
+    case 'mast': g=buildMast(e); break;
+    default: g=buildMisc(e);
+  }
+  if(['bus','gantry','grid','mast'].indexOf(e.kind)<0){
+    var blob=new THREE.Mesh(new THREE.PlaneGeometry(e.w*1.18+1.2,e.d*1.5+1.4),
+      new THREE.MeshBasicMaterial({color:0x1c1a14,transparent:true,opacity:.20,depthWrite:false}));
+    blob.rotation.x=-Math.PI/2;blob.position.y=.025;blob.userData.noGhost=true;blob.userData.blob=true;g.add(blob);
+  }
+  g.position.set(e.x,0,e.z);
+  g.traverse(function(o){if(o.isMesh){o.userData.equipId=e.id}});
+  e.group=g; e.anchorY=e.kind==='tx'?6.6:e.kind==='cap'?4.15:e.id==='batt'?2.95:e.kind==='hvac'?1.85:Math.min(e.h+.25,10.2);
+  return g;
+}
+
+/* ================= YARD ================= */
+var yard=new THREE.Group(); scene.add(yard);
+var OCC=[];
+var grass=new THREE.Mesh(new THREE.PlaneGeometry(1100,1100),M.grass);
+grass.rotation.x=-Math.PI/2;grass.position.y=-.06;grass.receiveShadow=true;grass.userData.ground=true;yard.add(grass);
+var gravel=new THREE.Mesh(new THREE.PlaneGeometry(118,74),M.gravel);
+gravel.rotation.x=-Math.PI/2;gravel.receiveShadow=true;gravel.userData.ground=true;yard.add(gravel);
+/* concrete aprons under main rows */
+[[0,-24,104,17],[12,-3,52,15],[-29,14,44,17],[30,13,46,15]].forEach(function(a){
+  var atex=concTex.clone();atex.needsUpdate=true;
+  atex.repeat.set(a[2]/6,a[3]/6);
+  var m=new THREE.Mesh(new THREE.PlaneGeometry(a[2],a[3]),
+    new THREE.MeshStandardMaterial({map:atex,color:0x8f887a,roughness:.97}));m.rotation.x=-Math.PI/2;m.position.set(a[0],.015,a[1]);
+  m.receiveShadow=true;m.userData.ground=true;yard.add(m);
+});
+/* roads: spine gate to north, cross roads */
+function road(x,z,w,d){
+  var m=new THREE.Mesh(new THREE.PlaneGeometry(w,d),M.road);
+  m.rotation.x=-Math.PI/2;m.position.set(x,.03,z);m.receiveShadow=true;m.userData.ground=true;yard.add(m);
+  /* edge lines */
+  var horiz=w>d;
+  [-1,1].forEach(function(s){
+    var e=new THREE.Mesh(new THREE.PlaneGeometry(horiz?w:.07,horiz?.07:d),
+      new THREE.MeshBasicMaterial({color:0xb8b09a}));
+    e.rotation.x=-Math.PI/2;
+    e.position.set(x+(horiz?0:s*(w/2-.25)),.045,z+(horiz?s*(d/2-.25):0));e.userData.ground=true;yard.add(e);
+  });
+}
+road(-2,2,4.4,72);            /* spine */
+road(0,-12.5,112,4);          /* HV cross */
+road(2,17.5,104,4);           /* south cross */
+road(38,2,4,44);
+road(-38,4,4,40);
+/* cable trenches with cover slabs */
+function trench(x,z,len,horiz){
+  var tb=box(yard,horiz?len:.85,.1,horiz?.85:len,M.concDark,x,.06,z);tb.castShadow=false;tb.userData.xrayHide=true;
+  var n=Math.round(len/1.25);
+  for(var i=0;i<n;i++){
+    var t=-len/2+.65+i*1.25;
+    var tc=box(yard,horiz?1.12:.95,.07,horiz?.95:1.12,M.concrete,
+      x+(horiz?t:0),.13,z+(horiz?0:t));tc.castShadow=false;tc.userData.xrayHide=true;
+  }
+}
+trench(-14,-19.5,58,true); trench(14,8.6,58,true);
+trench(-20,2,34,false); trench(24,-8,26,false);
+/* fence 116 x 72 with gate gap on south */
+var FENCE={x:58,z:36,h:2.5};
+(function buildFence(){
+  var postGeo=cylGeo(.055,.055,FENCE.h,7);
+  var positions=[];
+  function run(x0,z0,x1,z1,gap){
+    var len=Math.hypot(x1-x0,z1-z0),n=Math.round(len/3.6);
+    var horiz=Math.abs(z1-z0)<.01;
+    for(var i=0;i<=n;i++){
+      var t=i/n,x=lerp(x0,x1,t),z=lerp(z0,z1,t);
+      if(gap&&x>gap[0]&&x<gap[1])continue;
+      positions.push([x,z]);
+    }
+    /* mesh panels as [start,end] along the run axis, split at gate */
+    var a0=horiz?x0:z0,a1=horiz?x1:z1;
+    var segs=gap?[[a0,gap[0]],[gap[1],a1]]:[[a0,a1]];
+    segs.forEach(function(sg){
+      var a=sg[0],b=sg[1],w=Math.abs(b-a);
+      if(w<.5)return;
+      var tex=fenceTex.clone();tex.needsUpdate=true;tex.repeat.set(w*1.1,1.4);
+      var mat=M.fence.clone();mat.map=tex;allMats.push(mat);
+      var p=new THREE.Mesh(new THREE.PlaneGeometry(w,FENCE.h-.25),mat);
+      if(horiz)p.position.set((a+b)/2,FENCE.h/2,z0);
+      else{p.position.set(x0,FENCE.h/2,(a+b)/2);p.rotation.y=Math.PI/2}
+      p.userData.xrayHide=true;yard.add(p);
+      [-.18,-1.15].forEach(function(dy){
+        if(horiz)beam(yard,new THREE.Vector3(a,FENCE.h+dy,z0),new THREE.Vector3(b,FENCE.h+dy,z0),.03,M.galv);
+        else beam(yard,new THREE.Vector3(x0,FENCE.h+dy,a),new THREE.Vector3(x0,FENCE.h+dy,b),.03,M.galv);
+      });
+    });
+  }
+  run(-FENCE.x,-FENCE.z,FENCE.x,-FENCE.z);
+  run(-FENCE.x,FENCE.z,FENCE.x,FENCE.z,[-5.2,1.2]);   /* gate gap at spine road */
+  run(-FENCE.x,-FENCE.z,-FENCE.x,FENCE.z);
+  run(FENCE.x,-FENCE.z,FENCE.x,FENCE.z);
+  var inst=new THREE.InstancedMesh(postGeo,M.galv,positions.length);
+  var m4=new THREE.Matrix4();
+  positions.forEach(function(p,i){m4.makeTranslation(p[0],FENCE.h/2,p[1]);inst.setMatrixAt(i,m4)});
+  inst.castShadow=true;yard.add(inst);
+  /* gate leaves, one open */
+  function gateLeaf(hx,angle){
+    var g=new THREE.Group();g.position.set(hx,0,FENCE.z);g.rotation.y=angle;yard.add(g);
+    var tex=fenceTex.clone();tex.needsUpdate=true;tex.repeat.set(3.4,1.4);
+    var mat=M.fence.clone();mat.map=tex;allMats.push(mat);
+    var p=new THREE.Mesh(new THREE.PlaneGeometry(3.1,2.1),mat);
+    p.position.set(1.55,1.25,0);p.userData.xrayHide=true;g.add(p);
+    box(g,3.2,.07,.07,M.galv,1.55,2.32,0);box(g,3.2,.07,.07,M.galv,1.55,.2,0);
+    box(g,.07,2.2,.07,M.galv,.05,1.25,0);box(g,.07,2.2,.07,M.galv,3.05,1.25,0);
+    beam(g,new THREE.Vector3(.1,.25,0),new THREE.Vector3(3,2.25,0),.03,M.galv);
+  }
+  gateLeaf(-5.2,-.95); gateLeaf(1.2,Math.PI+.12);
+  box(yard,.55,2.9,.55,M.concrete,-5.5,1.45,FENCE.z);
+  box(yard,.55,2.9,.55,M.concrete,1.5,1.45,FENCE.z);
+  box(yard,2.4,.8,.08,M.darkSteel,-8.6,1.7,FENCE.z+.1);   /* site sign */
+  box(yard,2.1,.5,.04,M.yellow,-8.6,1.7,FENCE.z+.16);
+})();
+/* hills + trees outside fence */
+(function landscape(){
+  [[-260,-300,190,52],[40,-340,240,64],[300,-260,180,46],[-340,-60,170,42],
+   [350,40,190,48],[-240,260,210,40],[220,290,230,44],[0,360,260,38]].forEach(function(h,i){
+    var hg=new THREE.SphereGeometry(h[2],40,22);
+    var hp=hg.attributes.position;
+    for(var vi=0;vi<hp.count;vi++){
+      var vx=hp.getX(vi),vy=hp.getY(vi),vz=hp.getZ(vi);
+      var n=1+.055*Math.sin(vx*.021+i*2.4)*Math.cos(vz*.017-i)+.04*Math.sin((vx+vz)*.045+i*5.1);
+      hp.setXYZ(vi,vx*n,vy*(1+.10*Math.sin(vx*.013+vz*.019+i*3.7)),vz*n);
+    }
+    hg.computeVertexNormals();
+    var m=new THREE.Mesh(hg,i%2?M.hill:M.hill2);
+    m.scale.y=h[3]/h[2];m.position.set(h[0],-4,h[1]);m.userData.xrayHide=true;yard.add(m);
+  });
+  var trunkGeo=cylGeo(.13,.26,3.4,7);
+  var spots=[];
+  for(var i=0;i<150;i++){
+    var a=Math.random()*Math.PI*2,r=86+Math.random()*150;
+    var x=Math.cos(a)*r,z=Math.sin(a)*r*.78;
+    if(Math.abs(x)<72&&Math.abs(z)<52)continue;
+    if(Math.abs(x+2)<9&&z>30)continue;                 /* keep gate approach clear */
+    spots.push([x,z,.8+Math.random()*.9]);
+  }
+  var trunks=new THREE.InstancedMesh(trunkGeo,M.trunk,spots.length);
+  var m4=new THREE.Matrix4(),q=new THREE.Quaternion(),sc=new THREE.Vector3(),pv=new THREE.Vector3();
+  spots.forEach(function(s,i){
+    sc.set(s[2],s[2],s[2]);pv.set(s[0],1.7*s[2],s[1]);
+    m4.compose(pv,q,sc);trunks.setMatrixAt(i,m4);
+  });
+  trunks.castShadow=true;trunks.userData.xrayHide=true;yard.add(trunks);
+  var canopyGeo=new THREE.IcosahedronGeometry(1,1);
+  spots.forEach(function(s,si){
+    var g=new THREE.Group();g.position.set(s[0],0,s[1]);
+    /* understory shrubs at trunk base, varied */
+    var nsh=1+(si%3);
+    for(var shi=0;shi<nsh;shi++){
+      var sh=new THREE.Mesh(canopyGeo,[M.leaf2,M.leaf3,M.leaf4][(si+shi)%3]);
+      var sa=si*1.7+shi*2.2;
+      sh.position.set(Math.cos(sa)*1.15*s[2],.48*s[2],Math.sin(sa)*1.15*s[2]);
+      sh.scale.set(.85*s[2],.55*s[2],.8*s[2]);sh.rotation.y=sa;sh.castShadow=true;sh.userData.xrayHide=true;g.add(sh);
+    }
+    g.rotation.y=(si*2.399)%6.28;yard.add(g);
+    var lean=((si*37)%10-5)*.012;
+    beam(g,new THREE.Vector3(0,2.5*s[2],0),new THREE.Vector3(1.15*s[2],4*s[2],.3*s[2]),.07*s[2],M.trunk).userData.xrayHide=true;
+    beam(g,new THREE.Vector3(0,2.8*s[2],0),new THREE.Vector3(-1.05*s[2],4.3*s[2],-.25*s[2]),.06*s[2],M.trunk).userData.xrayHide=true;
+    beam(g,new THREE.Vector3(0,3.1*s[2],0),new THREE.Vector3(.25*s[2],4.9*s[2],-.5*s[2]),.055*s[2],M.trunk).userData.xrayHide=true;
+    [[0,4.55,0,1.75,1.15],[1.15,3.95,.35,1.25,.95],[-1.05,4.2,-.3,1.15,.9],
+     [.45,5.35,-.4,1.2,1],[-.55,5.05,.45,1.05,.85],[.1,3.8,.75,1.05,.8]].forEach(function(c,j){
+      var m=new THREE.Mesh(canopyGeo,[M.leaf,M.leaf2,M.leaf3,M.leaf4][(j+si)%4]);
+      m.position.set((c[0]+lean*c[1])*s[2],c[1]*s[2],c[2]*s[2]);
+      var vj=.82+((si*29+j*13)%10)*.045; /* per-blob size jitter, no uniform blobs */
+      m.scale.set(c[3]*vj*s[2],c[3]*c[4]*(2-vj)*s[2],c[3]*(1.75-vj)*.92*s[2]);
+      m.rotation.set(si*.7+j*1.3,j*2.1,si*.3+j);
+      m.castShadow=true;m.userData.xrayHide=true;g.add(m);
+    });
+  });
+  /* scattered stones on gravel */
+  var stoneGeo=new THREE.DodecahedronGeometry(.13,0);
+  var stones=new THREE.InstancedMesh(stoneGeo,new THREE.MeshStandardMaterial({color:0x5c574c,roughness:1}),90);
+  for(var i=0;i<90;i++){
+    sc.setScalar(.22+Math.random()*.4);
+    do{pv.set((Math.random()-.5)*112,.05,(Math.random()-.5)*68)}
+    while(Math.abs(pv.x+2)<3.2||Math.abs(pv.z+12.5)<3||Math.abs(pv.z-17.5)<3||
+      Math.abs(pv.x-38)<3||Math.abs(pv.x+38)<3);
+    q.setFromEuler(new THREE.Euler(Math.random()*3,Math.random()*3,0));
+    m4.compose(pv,q,sc);stones.setMatrixAt(i,m4);
+  }
+  q.identity();stones.userData.xrayHide=true;yard.add(stones);
+})();
+
+/* build all equipment */
+E.forEach(function(e){yard.add(buildEquip(e))});
+['bldg','lvsw','tx','tx2','batt','shed','cap','cap2'].forEach(function(id){OCC.push(byId[id].group)});
+/* SW quadrant density: scenery feeder bays, bus section, trenches (untagged) */
+(function swDensity(){
+  function bay(x,z,ry){
+    var g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=ry;yard.add(g);
+    plinth(g,11,4.6,.24);
+    [-4,0,4].forEach(function(dx){
+      insulator(g,dx,.24,-1.1,4.4,.2,M.porcelain);
+      insulator(g,dx,.24,1.1,4.4,.2,M.porcelainBrown);
+      box(g,1.5,1.7,1.1,M.cabinetBlue,dx,.95,0);
+      cyl(g,.34,.38,1.1,M.cabinetBlue,dx,2.3,0,14);
+      beam(g,new THREE.Vector3(dx,4.85,-1.1),new THREE.Vector3(dx,4.85,1.1),.045,M.copper);
+    });
+    var tube=cyl(g,.08,.08,11.5,M.alu,0,5.6,-1.1,10);tube.rotation.z=Math.PI/2;
+    var tube2=cyl(g,.08,.08,11.5,M.alu,0,5.6,1.1,10);tube2.rotation.z=Math.PI/2;
+    box(g,2.4,1.5,.9,M.cabinet,5.2,.95,1.6);
+  }
+  bay(-31,26.5,0); bay(-15.5,26.5,0); bay(-47,9,Math.PI/2);
+  trench(-23,21.8,34,true); trench(-23,31.5,34,true); trench(-8,26,11,false);
+  for(var i=0;i<7;i++){var ep=box(yard,1.15,.16,1.15,M.concrete,-40+i*5.4,.08,32.6);ep.castShadow=false;ep.userData.xrayHide=true}
+  for(var j=0;j<5;j++)cyl(yard,.32,.38,.9,M.galv,-44+j*2.2,.45,20.6,10);
+})();
+
+/* physical overhead conductors: every span lands on a real terminal palm
+   with a clamp fitting. Terminal points are the placed Vinish GLB geometry
+   (measured from the model bounds, scale applied), not guessed heights:
+   TX bushing tops y5.13, bus tubes y5.23, breaker palms y5.64, isolator
+   jaws y4.68, gantry dropper strings y11.2 (grid) / 8.6 (bay gantries).
+   CT/VT/arrester stay procedural, stud tops y5.1-5.24. Phase order kept. */
+function landing(pt){
+  box(yard,.46,.07,.28,M.alu,pt.x,pt.y,pt.z);            /* terminal palm */
+  box(yard,.22,.18,.34,M.darkSteel,pt.x,pt.y+.13,pt.z);  /* jumper clamp */
+  cyl(yard,.032,.032,.2,M.steel,pt.x-.13,pt.y+.05,pt.z,8);
+  cyl(yard,.032,.032,.2,M.steel,pt.x+.13,pt.y+.05,pt.z,8);
+}
+/* twin-bundle catenary jumper: two sub-conductors held apart by spacer
+   fittings, deep U sag like the reference substation, strain clamp cones
+   at both ends. No straight floating lines. */
+function span(a,b,sag,r){
+  var d=a.distanceTo(b);
+  var sg=sag==null?clamp(d*.13,.35,2.4):sag;
+  var dir=new THREE.Vector3().subVectors(b,a).setY(0);
+  if(dir.lengthSq()<.001)dir.set(1,0,0); dir.normalize();
+  var perp=new THREE.Vector3(-dir.z,0,dir.x);
+  [-.15,.15].forEach(function(o){
+    sagTube(yard,a.clone().addScaledVector(perp,o),
+      b.clone().addScaledVector(perp,o),sg,r||.04,M.darkSteel);
+  });
+  [.3,.55,.8].forEach(function(t){            /* bundle spacers */
+    var m=a.clone().lerp(b,t); m.y-=sg*4*t*(1-t);
+    beam(yard,m.clone().addScaledVector(perp,-.19),
+      m.clone().addScaledVector(perp,.19),.028,M.alu);
+    box(yard,.13,.13,.13,M.darkSteel,m.x,m.y,m.z);
+  });
+  [a,b].forEach(function(pt){                 /* strain clamp fitting */
+    var cone=cyl(yard,.05,.13,.42,M.alu,pt.x,pt.y+.1,pt.z,10);
+    cone.rotation.z=dir.x*.7; cone.rotation.x=-dir.z*.7;
+  });
+}
+function termFor(e,i,other){
+  var ph=[-1,0,1][i],V=function(x,y,z){return new THREE.Vector3(e.x+x,y,e.z+z)};
+  switch(e.kind){
+    case 'grid': return V(ph*3,11.2,0.45);              /* dropper string palm */
+    case 'gantry': return V(ph*2.3,8.59,0.35);
+    case 'isolator': case 'earthSwitch':
+      return V(ph*2.3,4.68,(other&&other.z<e.z)?-.59:.59);
+    case 'brk': return V(ph*2.56,5.64,(other&&other.z<e.z)?-1.32:1.32);
+    case 'ct': return V(ph*1.3+((other&&other.x>e.x)?.35:-.35),5.12,0);
+    case 'vt': return V(ph*1.3,5.24,0);
+    case 'arrester': return V(ph*1.3,5.12,0);
+    case 'bus': return new THREE.Vector3(
+      other?clamp(other.x,e.x-12,e.x+12):e.x,5.23,e.z+ph*1.55);
+    case 'tx': return V(ph*1.09,5.13,0.32); /* HV bushing palm */
+    default: return V(ph*1.3,Math.min(3,e.h),0);
+  }
+}
+var PHYS=[['grid','gantry'],['gantry','iso1'],['iso1','brk'],['brk','ct1'],['ct1','sel1'],['sel1','hvbus'],
+ ['hvbus','vt1'],['hvbus','arr1'],['hvbus','selt1'],['selt1','tx'],
+ ['gantry2','iso2'],['iso2','brk2'],['brk2','ct2'],['ct2','sel2'],['sel2','busb'],
+ ['busb','vt2'],['busb','arr2'],['busb','selt2'],['selt2','tx2'],['hvbus','bc'],['bc','busb']];
+PHYS.forEach(function(c){
+  var a=byId[c[0]],b=byId[c[1]];
+  for(var i=0;i<3;i++){
+    var pa=termFor(a,i,b),pb=termFor(b,i,a);
+    var dist=pa.distanceTo(pb);
+    if(a.kind==='tx'||b.kind==='tx'){        /* smooth jumper onto bushing palm */
+      span(pa,pb,clamp(dist*.13,.4,2.2),.04);
+      landing(pa);landing(pb);continue;
+    }
+    span(pa,pb,clamp(dist*.14,.4,2.6),.04);  /* one deep catenary loop */
+    landing(pa);landing(pb);
+  }
+});
+/* shield wires mast to mast, landing on the spike */
+[['mast1','mast2'],['mast2','mast3'],['mast3','mast1']].forEach(function(c){
+  var a=byId[c[0]],b=byId[c[1]];
+  sagTube(yard,new THREE.Vector3(a.x,20.2,a.z),new THREE.Vector3(b.x,20.2,b.z),2.2,.026,M.darkSteel);
+});
+/* incoming line spans leaving the grid gantry to the north */
+(function(){
+  var g=byId.grid,pz=g.z-95;
+  latticeColumn(yard,g.x-7,pz,17,2.2);latticeColumn(yard,g.x+7,pz,17,2.2);
+  beam(yard,new THREE.Vector3(g.x-10,16.2,pz),new THREE.Vector3(g.x+10,16.2,pz),.12,M.galv);
+  beam(yard,new THREE.Vector3(g.x,16.2,pz),new THREE.Vector3(g.x,19.5,pz),.07,M.galv);
+  [-3,0,3].forEach(function(off){
+    span(new THREE.Vector3(g.x+off,11.2,g.z+0.45),
+      new THREE.Vector3(g.x+off*1.7,15.4,pz),3.2,.04);
+    landing(new THREE.Vector3(g.x+off,11.2,g.z+0.45));
+  });
+})();
+
+/* ================= X-RAY ROUTE OVERLAY ================= */
+var routeGroup=new THREE.Group();routeGroup.visible=false;routeGroup.renderOrder=90;scene.add(routeGroup);
+var routeCurves={},routeDots=[];
+ROUTES.forEach(function(r){
+  var pts=r.stops.map(function(id){
+    var e=byId[id];
+    return new THREE.Vector3(e.x,Math.max(2.4,Math.min(6.4,e.h*.8+.7)),e.z);
+  });
+  var curve=new THREE.CatmullRomCurve3(pts,false,'catmullrom',.03);
+  routeCurves[r.id]=curve;
+  var mat=new THREE.MeshBasicMaterial({color:new THREE.Color(r.color),transparent:true,opacity:.96,depthTest:true});
+  var tube=new THREE.Mesh(new THREE.TubeGeometry(curve,140,.23,10,false),mat);
+  tube.renderOrder=90;tube.userData.routeId=r.id;routeGroup.add(tube);r.tube=tube;
+  var glow=new THREE.Mesh(new THREE.TubeGeometry(curve,140,.34,10,false),
+    new THREE.MeshBasicMaterial({color:new THREE.Color(r.color),transparent:true,opacity:.30,depthWrite:false,depthTest:false}));
+  glow.renderOrder=91;glow.userData.routeId=r.id;routeGroup.add(glow);r.glow=glow;
+  r.dots=[];
+  for(var i=0;i<16;i++){
+    var d=new THREE.Mesh(new THREE.SphereGeometry(.3,10,8),
+      new THREE.MeshBasicMaterial({color:0xffffff,depthTest:false,depthWrite:false}));
+    d.renderOrder=93;d.userData.routeId=r.id;routeGroup.add(d);r.dots.push(d);
+  }
+  r.stopMeshes=r.stops.map(function(id,i){
+    var e=byId[id];
+    var m=new THREE.Mesh(new THREE.SphereGeometry(.55,14,10),
+      new THREE.MeshBasicMaterial({color:new THREE.Color(r.color),depthTest:false,depthWrite:false}));
+    m.renderOrder=92;m.position.copy(pts[i]);m.userData.routeId=r.id;routeGroup.add(m);return m;
+  });
+});
+/* selection ring */
+var selRing=new THREE.Mesh(new THREE.TorusGeometry(1,.045,8,44),
+  new THREE.MeshBasicMaterial({color:0xd8f26e}));
+selRing.rotation.x=Math.PI/2;selRing.position.y=.18;selRing.visible=false;scene.add(selRing);
+
+/* ================= STATE + CAMERA ================= */
+var S={mode:'orbit',xray:false,selected:null,route:null,routeStop:0,follow:false,
+  tour:null,interacted:false,hideUI:false,homeView:true,
+  inviewShow:false,inviewAnchor:null,keepSel:false,xrayRestore:null};
+var HOME={theta:.64,phi:1.04,radius:79,tx:0,tz:1};
+var orb={theta:HOME.theta,phi:HOME.phi,radius:HOME.radius,target:new THREE.Vector3(0,1.5,1)};
+var orbT={theta:HOME.theta,phi:HOME.phi,radius:HOME.radius,target:new THREE.Vector3(0,1.5,1)};
+var walk={pos:new THREE.Vector3(-2,1.7,33),yaw:0,pitch:-.03,vy:0,grounded:true};
+var fly={pos:new THREE.Vector3(46,34,58),yaw:.72,pitch:-.5};
+var camAnim=null,camAnimTimer=null;
+function ease(t){return t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2}
+function tickCamAnim(){
+  if(!camAnim)return;
+  var raw=clamp((performance.now()-camAnim.start)/camAnim.dur,0,1);
+  camAnim.fn(ease(raw));
+  if(raw>=1){
+    var d=camAnim.done;camAnim=null;
+    if(camAnimTimer){clearInterval(camAnimTimer);camAnimTimer=null}
+    if(d)d();
+  }
+}
+function animateCam(dur,fn,done){
+  /* wall-clock, driven by interval as well as rAF: X-Ray ghost load and
+     throttled frames must not freeze a flight at overview then complete
+     it in one jump-cut frame. Interval ticks paint via forceRender in
+     the flight fn, so progress is visible even if rAF stalls. */
+  if(camAnimTimer){clearInterval(camAnimTimer);camAnimTimer=null}
+  camAnim={start:performance.now(),dur:dur*1000,fn:fn,done:done};
+  camAnimTimer=setInterval(tickCamAnim,16);
+  tickCamAnim();
+}
+function cancelOverrides(){
+  camAnim=null;
+  if(camAnimTimer){clearInterval(camAnimTimer);camAnimTimer=null}
+  S.cinematic=false;S.follow=false;S.followT=0;
+  if(S.tour){S.tour=null;$('tour').classList.remove('open');$('progress').style.width='0'}
+}
+function flyOrbitTo(target,radius,theta,phi,dur,done){
+  var a={theta:orbT.theta,phi:orbT.phi,radius:orbT.radius,target:orbT.target.clone()};
+  var b={theta:theta!=null?theta:a.theta,phi:phi!=null?phi:a.phi,
+    radius:radius||a.radius,target:target.clone()};
+  /* shortest theta path */
+  while(b.theta-a.theta>Math.PI)b.theta-=Math.PI*2;
+  while(b.theta-a.theta<-Math.PI)b.theta+=Math.PI*2;
+  animateCam(dur||1.35,function(k){
+    orbT.theta=lerp(a.theta,b.theta,k);orbT.phi=lerp(a.phi,b.phi,k);
+    orbT.radius=lerp(a.radius,b.radius,k);orbT.target.lerpVectors(a.target,b.target,k);
+    /* apply now, no smoothing lag: orb mirrors orbT during a flight and
+       the camera is positioned + painted this tick, X-Ray included */
+    orb.theta=orbT.theta;orb.phi=orbT.phi;orb.radius=orbT.radius;
+    orb.target.copy(orbT.target);
+    if(S.mode==='orbit'&&!S.cinematic){
+      camera.position.set(
+        orb.target.x+orb.radius*Math.sin(orb.phi)*Math.sin(orb.theta),
+        orb.target.y+orb.radius*Math.cos(orb.phi),
+        orb.target.z+orb.radius*Math.sin(orb.phi)*Math.cos(orb.theta));
+      camera.lookAt(orb.target);
+    }
+    forceRender();
+  },done);
+}
+function setMode(m){
+  if(m!=='orbit')S.homeView=false;
+  S.mode=m;
+  document.body.classList.toggle('walk',m==='walk');
+  $('btnOrbit').classList.toggle('on',m==='orbit');
+  $('btnWalk').classList.toggle('on',m==='walk');
+  $('btnFly').classList.toggle('on',m==='fly');
+  $('btnOrbit').setAttribute('aria-pressed',m==='orbit'?'true':'false');
+  $('btnWalk').setAttribute('aria-pressed',m==='walk'?'true':'false');
+  $('btnFly').setAttribute('aria-pressed',m==='fly'?'true':'false');
+  if(m==='fly'){ /* sync fly from current camera */
+    fly.pos.copy(camera.position);
+    var dir=new THREE.Vector3();camera.getWorldDirection(dir);
+    fly.yaw=Math.atan2(-dir.x,-dir.z);fly.pitch=Math.asin(clamp(dir.y,-1,1));
+  }
+  if(m==='walk'){
+    walk.pos.y=1.7;
+    var d=new THREE.Vector3();camera.getWorldDirection(d);
+    if(Math.abs(d.y)<.92){walk.yaw=Math.atan2(-d.x,-d.z);walk.pitch=clamp(Math.asin(clamp(d.y,-1,1)),-.6,.6)}
+  }
+  /* subtitle follows mode this instant, not on the next inview tick */
+  var nearMode=(typeof nearestEquip==='function')?nearestEquip(1)[0]:null;
+  $('titleZone').textContent=m==='walk'?('Walking · '+(nearMode?nearMode.e.zone:'Yard')):
+    m==='fly'?('Flying · '+(nearMode?nearMode.e.zone:'Yard')):
+    ((S.homeView||orb.radius>78)?'Overview · Whole yard':'Overview · '+(nearMode?nearMode.e.zone:'Whole yard'));
+  updateHint();
+}
+function clearChipHighlights(){
+  document.querySelectorAll('.chip.sel').forEach(function(c){c.classList.remove('sel')});
+  var t=$('tooltip');if(t)t.style.display='none';
+  if(window.getSelection)window.getSelection().removeAllRanges();
+}
+function goOverview(clearSel){
+  cancelOverrides();clearChipHighlights();
+  S.interacted=true;
+  if(S.xray)setXray(false);          /* Home exits X-Ray */
+  closeSld();                         /* and SLD */
+  $('route').classList.remove('open');S.follow=false;
+  selRing.visible=false;              /* no stale selection ring */
+  $('btnTour').classList.remove('on');$('btnSld').classList.remove('on');
+  $('btnStep').classList.remove('on');
+  $('titleZone').textContent='Overview · Whole yard';
+  /* seed orbit state from wherever the camera actually is, so Walk/Fly/
+     cinematic leftovers cannot strand the view at a wall */
+  var dx=camera.position.x,dz=camera.position.z-1;
+  orb.theta=orbT.theta=Math.atan2(dx,dz);
+  orb.phi=orbT.phi=HOME.phi;
+  orb.radius=orbT.radius=clamp(Math.hypot(dx,dz),40,110);
+  orb.target.copy(orbT.target.set(0,1.5,1));
+  setMode('orbit');
+  var aspect=innerWidth/Math.max(innerHeight,1);
+  var r=aspect<.8?132:aspect<1.25?96:79;
+  flyOrbitTo(new THREE.Vector3(0,1.5,1),r,HOME.theta,HOME.phi,.9,function(){
+    /* exact Home azimuth/elevation/radius, no smoothing residue */
+    orb.theta=orbT.theta=HOME.theta;
+    orb.phi=orbT.phi=HOME.phi;
+    orb.radius=orbT.radius=r;
+    orb.target.copy(orbT.target.set(0,1.5,1));
+    camera.position.set(
+      orb.target.x+orb.radius*Math.sin(orb.phi)*Math.sin(orb.theta),
+      orb.target.y+orb.radius*Math.cos(orb.phi),
+      orb.target.z+orb.radius*Math.sin(orb.phi)*Math.cos(orb.theta));
+    camera.lookAt(orb.target);
+    S.homeView=true;inviewKey='';updateInview();
+    forceRender();
+  });
+  if(clearSel)select(null,true,true);
+  $('inspect').classList.remove('open');
+  if(!S.xray)$('route').classList.remove('open');
+  S.homeView=true;inviewKey='';updateInview();
+  updateHint();
+  forceRender();
+}
+function home(){goOverview(true)}
+function stepInside(){
+  S.homeView=false;cancelOverrides();clearChipHighlights();
+  S.interacted=true;
+  S.inviewShow=false;S.inviewAnchor=null;syncInviewBtn();
+  $('inview').style.display='none'; /* gate spawn: clean plant-first, no panel */
+  if(S.xray)setXray(false);
+  select(null);$('inspect').classList.remove('open');selRing.visible=false;
+  var startPos=camera.position.clone();S.cinematic=true;
+  var inside=new THREE.Vector3(0.1,1.7,30); /* just inside gate, offset lane so road view is clear */
+  setMode('walk');
+  $('titleZone').textContent='Walking · Gate';
+  forceRender();
+  animateCam(2.2,function(k){
+    /* one direct path: current view -> gate eye height, no panel cycling */
+    var p=startPos.clone().lerp(inside,ease(k));
+    p.y=lerp(startPos.y,1.7,ease(Math.min(1,k*1.15)));
+    camera.position.copy(p);
+    camera.lookAt(-0.6,2.1,-24);
+    forceRender();
+  },function(){
+    S.cinematic=false;
+    walk.pos.copy(inside);walk.yaw=0.03;walk.pitch=-.02;walk.vy=0;walk.grounded=true;
+    setMode('walk');
+    camera.position.copy(inside);
+    camera.rotation.order='YXZ';camera.rotation.set(walk.pitch,walk.yaw,0);
+    $('titleZone').textContent='Walking · Gate';
+    S.inviewShow=false;S.inviewAnchor=inside.clone();syncInviewBtn();
+    inviewKey='';updateInview();
+    forceRender();
+    flashHint('Inside the gate. WASD walk, drag look, X X-Ray, M SLD.');
+  });
+}
+var hintTimer=null;
+function flashHint(msg){
+  $('hint').innerHTML=esc(msg);
+  clearTimeout(hintTimer);hintTimer=setTimeout(updateHint,4200);
+}
+function updateHint(){
+  var h;
+  if(S.tour)h='<b>Tour</b> · Space pause · arrows step · Esc exit';
+  else if(S.mode==='walk')h='<b>WASD</b> walk · <b>Shift</b> sprint · <b>Space</b> jump · drag look · <b>F</b> fly · <b>X</b> x-ray · <b>M</b> SLD · <b>H</b> home';
+  else if(S.mode==='fly')h='<b>WASD</b> move · <b>Q/E</b> down/up · <b>Shift</b> fast · drag look · <b>F</b> walk · <b>X</b> x-ray · <b>M</b> SLD';
+  else h='Drag orbit · scroll zoom · click equipment or tag · <b>/</b> search · <b>X</b> x-ray · <b>M</b> SLD · <b>C</b> hide UI';
+  $('hint').innerHTML=h;
+}
+
+/* ================= SELECTION + INSPECTION ================= */
+function specs(e){
+  var base=[['Tag',e.tag],['Zone',e.zone],['Drawing',SHEETNO[e.sheet].split(' ·')[0]],
+    ['Footprint',e.w.toFixed(1)+' x '+e.d.toFixed(1)+' m'],['Height',e.h.toFixed(1)+' m']];
+  var extra={
+    tx:[['Rating','7.5 MVA ONAN'],['Ratio','66/11 kV'],['Vector group','Dyn11'],['Impedance','8.2 %'],['Tap changer','OLTC ±10 x 1.25%']],
+    brk:[['Rating','66 kV · 1250 A'],['Breaking','31.5 kA / 3 s'],['Medium','Vacuum'],['Operation','Spring, auto-reclose']],
+    bus:[['Rating','66 kV · 1600 A'],['Configuration','Single bus, 3 phase'],['Clearance','Phase 2.2 m']],
+    isolator:[['Rating','66 kV · 1250 A'],['Type','Centre-break, motorised']],
+    ct:[['Ratio','400/5 A'],['Class','0.5 metering · 5P20 protection']],
+    vt:[['Ratio','66000/110 V'],['Class','0.5 metering']],
+    arrester:[['Rating','54 kV · 10 kA'],['Type','ZnO gapless']],
+    switchgear:[['Rating','11 kV · 1600 A'],['Fault level','18.4 kA'],['Panels','8 · vacuum CB']],
+    cap:[['Rating','1200 kVar'],['Steps','4 x 300 kVar'],['Detuning','7 % reactor']],
+    bldg:[['Systems','Protection, SCADA, comms'],['DC supply','110 V battery backed']],
+    battery:[['Capacity','110 V · 200 Ah'],['Charger','Float + boost']],
+    motor:[['Rating','750 kW'],['Starter','DOL, soft-start ready']],
+    gantry:[['Height',e.h.toFixed(1)+' m'],['Type','Lattice steel, galvanised']],
+    grid:[['Infeed','66 kV overhead line'],['Source fault level','820 MVA']],
+    mast:[['Height','20 m'],['Shield angle','30 degrees']]
+  }[e.kind]||[['Rating',e.sub]];
+  return base.concat(extra);
+}
+function liveVals(e){
+  var t=Date.now()/1000,seed=e.id.length*7+e.x;
+  var load=clamp(e.load*(1+.06*Math.sin(t/9+seed)),0,1.25);
+  if(e.kind==='tx')return[[Math.round(load*100)+' %','Loading'],
+    [Math.round(48+load*34+2*Math.sin(t/13+seed))+' °C','Oil temp'],
+    [(load*66).toFixed(1)+' A','HV current']];
+  if(e.kind==='bus')return[['66.'+Math.round(2+Math.sin(t/11))+' kV','Voltage'],
+    [Math.round(420+load*380)+' A','Bus current'],['49.9'+Math.round(8+Math.sin(t/7))+' Hz','Frequency']];
+  if(e.kind==='cap')return[[Math.round(load*1200)+' kVar','Output'],['0.95','PF target'],['3 / 4','Steps in']];
+  if(e.kind==='battery')return[['110.'+Math.round(4+Math.sin(t/17))+' V','DC bus'],['Float','Charger'],['98 %','Charge']];
+  if(load>0)return[[Math.round(load*100)+' %','Loading'],
+    [Math.round(30+load*420)+' A','Current'],['Closed','Status']];
+  return[['In service','Status'],['-','Loading'],['OK','Health']];
+}
+function hideTooltip(){
+  var t=$('tooltip');if(t)t.style.display='none';
+  document.querySelectorAll('.chip.hot').forEach(function(c){c.classList.remove('hot')});
+  if(canvas)canvas.style.cursor='';
+}
+function select(id,keepPanel,noRender){
+  hideTooltip(); /* no stale hover card over a fresh selection/panel */
+  if(!id){S.keepSel=false;if(S.xray)S.xrayRestore=null}
+  S.selected=id;
+  document.querySelectorAll('.chip').forEach(function(c){
+    c.classList.toggle('sel',c.dataset.id===id)});
+  if(!id){selRing.visible=false;if(!keepPanel)$('inspect').classList.remove('open');if(!noRender)forceRender();return}
+  var e=byId[id];
+  selRing.visible=!S.xray;
+  var r=Math.min(6.5,Math.max(e.w,e.d)*.55+1.1);
+  selRing.scale.set(r,r,1);selRing.position.set(e.x,.18,e.z);
+  renderInspect(e);
+  if(!noRender)forceRender();
+}
+function renderInspect(e){
+  /* X-Ray: route overlay stays open beside inspection (left vs right) */
+  var nb=NEIGH[e.id].map(function(id){return byId[id]});
+  var inst=nb.filter(function(n){return INST[n.kind]||IO[n.id]});
+  var links=nb.filter(function(n){return !(INST[n.kind]||IO[n.id])});
+  function row(n){
+    return '<button class="linkrow" data-fly="'+n.id+'"><span class="tag">'+n.tag+
+      '</span><span class="nm">'+esc(n.label)+'</span><span class="arr">→</span></button>';
+  }
+  $('inspect').innerHTML=
+    '<button class="x" id="inspClose" aria-label="Close">×</button>'+
+    '<div class="type">'+esc(e.zone)+' · '+esc(e.kind)+'</div>'+
+    '<h2>'+esc(e.label)+'</h2><div class="tagline">'+e.tag+' · '+esc(e.sub)+'</div>'+
+    '<p class="summary">'+esc(summary(e))+'</p>'+
+    '<div class="live" id="inspLive">'+liveVals(e).map(function(v){
+      return '<div class="cell"><div class="v">'+v[0]+'</div><div class="k">'+v[1]+'</div></div>'}).join('')+'</div>'+
+    '<dl class="kv">'+specs(e).map(function(s){
+      return '<dt>'+s[0]+'</dt><dd>'+esc(s[1])+'</dd>'}).join('')+'</dl>'+
+    '<div class="sec">On the drawing · '+SHEETNO[e.sheet]+'</div>'+
+    '<div class="thumb" id="inspThumb" title="Open SLD">'+sldSvg(e.sheet,e.id,true)+'</div>'+
+    (links.length?'<div class="sec">Process links</div>'+links.map(row).join(''):'')+
+    (inst.length?'<details open><summary>Linked instruments + I/O ('+inst.length+')</summary>'+
+      inst.map(row).join('')+'</details>':'')+
+    '<div class="sec">Drawing references</div>'+
+    '<button class="linkrow" data-sld="'+e.sheet+'"><span class="tag">'+
+      SHEETNO[e.sheet].split(' ·')[0].replace('DWG ','')+'</span><span class="nm">Single-line diagram, symbol '+e.tag+
+      '</span><span class="arr">→</span></button>'+
+    '<div class="btnrow"><button class="primary" id="inspSld">Show on SLD</button>'+
+    '<button id="inspWalk">Walk to it</button></div>';
+  $('inspect').classList.add('open');
+  $('inspClose').onclick=function(){select(null)};
+  $('inspSld').onclick=function(){openSld(e.sheet,e.id)};
+  $('inspThumb').onclick=function(){openSld(e.sheet,e.id)};
+  $('inspWalk').onclick=function(){walkTo(e)};
+  $('inspect').querySelectorAll('[data-fly]').forEach(function(b){
+    b.onclick=function(){focusEquip(b.dataset.fly,true)}});
+  $('inspect').querySelectorAll('[data-sld]').forEach(function(b){
+    b.onclick=function(){openSld(b.dataset.sld,e.id)}});
+}
+function summary(e){
+  var map={
+    tx:'Steps the 66 kV bus down to 11 kV for the station. Radiators and fans hold oil temperature under load, the conservator takes up oil expansion, and the on-load tap changer trims voltage.',
+    brk:'The protection device for this bay. It carries load current all day and interrupts fault current in under 60 ms when relays call for a trip.',
+    bus:'One of two 66 kV busbars. Every circuit can select Bus A or Bus B through selector isolators, and the bus coupler ties both buses together.',
+    isolator:'Provides a visible open gap for safe maintenance. It is operated off-load only, never to break current.',
+    ct:'Scales primary current down to 5 A for metering and protection relays in the control building.',
+    vt:'Scales busbar voltage down to 110 V so relays and meters can measure it safely.',
+    arrester:'Clamps lightning and switching surges to earth before they reach transformer insulation.',
+    switchgear:'The 11 kV lineup. Incomers from T1 and T2, feeder breakers out to motor, load and capacitor banks.',
+    cap:'Supplies reactive power locally so the transformers carry less current for the same real load.',
+    bldg:'Protection relays, SCADA, battery chargers and the operator desk. Every trip and alarm lands here.',
+    battery:'110 V DC that keeps protection and breaker tripping alive if the AC supply fails.',
+    gantry:'Terminates the overhead line and drops conductors down to bay equipment at safe clearances.',
+    grid:'Where the utility 66 kV line enters the yard. Shield wire above, three phases below.',
+    mast:'Lightning shield mast. The shield wire catenary between masts keeps direct strikes off the busbar.'
+  };
+  return map[e.kind]||(e.label+' in the '+e.zone+' zone. '+e.sub+'. Search its tag, click its SLD symbol, or follow a process link to trace how it connects.');
+}
+function focusEquip(id,openPanel){
+  S.homeView=false;
+  var e=byId[id];if(!e)return;
+  cancelOverrides();
+  S.interacted=true;
+  if(S.mode!=='orbit'){
+    orb.theta=orbT.theta=Math.atan2(camera.position.x-e.x,camera.position.z-e.z);
+    orb.phi=orbT.phi=.98;orb.radius=orbT.radius=34;
+    orb.target.copy(orbT.target.set(e.x,Math.max(1.6,e.h*.42),e.z));
+    setMode('orbit');
+  }
+  var r=e.kind==='tx'?clamp(Math.max(e.w,e.d)*1.55+8,16,26):clamp(Math.max(e.w,e.d)*2.6+13,20,64);
+  if(S.xray)r=Math.max(13,r*.72); /* search in X-Ray flies close, not overview */
+  var theta=Math.atan2(camera.position.x-e.x,camera.position.z-e.z);
+  if(Math.hypot(camera.position.x-e.x,camera.position.z-e.z)<6)theta=HOME.theta;
+  /* TX: fixed NE three-quarter so north LV bushing row, east end bogie,
+     rails and sleepers read; SE home angle hid LV behind conservator */
+  if(e.kind==='tx')theta=2.25;
+  var shift=innerWidth>900?r*.30:0;
+  var tgt=new THREE.Vector3(e.x+Math.cos(theta)*shift,
+    e.kind==='tx'?2.0:Math.max(1.6,e.h*.42),e.z-Math.sin(theta)*shift);
+  flyOrbitTo(tgt,r,theta,e.kind==='tx'?1.08:.98,1.3);
+  $('titleZone').textContent='Overview · '+e.label;
+  S.keepSel=true; /* user pick (search/chip/click) survives X-Ray exit */
+  if(S.xray)S.xrayRestore={id:id,panel:!!openPanel};
+  S.follow=false;S.followT=0; /* route Follow must not override this flight */
+  if(S.xray&&S.route){syncRouteToSelection(id);renderRoute()}
+  select(id,!openPanel);
+  if(openPanel)renderInspect(e);
+}
+function walkTo(e){
+  var dir=new THREE.Vector3(-2-e.x,0,33-e.z).normalize();
+  walk.pos.set(e.x+dir.x*(Math.max(e.w,e.d)/2+6),1.7,e.z+dir.z*(Math.max(e.w,e.d)/2+6));
+  walk.pos.x=clamp(walk.pos.x,-56,56);walk.pos.z=clamp(walk.pos.z,-34,34.5);
+  walk.yaw=Math.atan2(-(e.x-walk.pos.x),-(e.z-walk.pos.z));walk.pitch=-.02;
+  setMode('walk');S.keepSel=true;
+  if(S.xray)S.xrayRestore={id:e.id,panel:true};
+  select(e.id);
+}
+
+/* ================= SEARCH ================= */
+var searchIdx=[];
+ZONES.forEach(function(z){searchIdx.push({group:'Areas',tag:z.split(' ')[0].toUpperCase(),
+  name:z,zone:'Zone',id:null,zoneName:z})});
+var SYN={tx:'transformer',brk:'breaker',bus:'busbar',isolator:'isolator switch',
+  earthSwitch:'earth switch',ct:'current transformer',vt:'voltage transformer',
+  arrester:'surge arrester',cap:'capacitor',switchgear:'switchgear lineup',
+  bldg:'control building',battery:'battery charger dc',mast:'lightning mast',
+  gantry:'gantry',grid:'grid infeed',motor:'motor starter',load:'feeder load'};
+E.forEach(function(e){
+  var g=INST[e.kind]?'Instruments':IO[e.id]?'I/O':'Equipment';
+  searchIdx.push({group:g,tag:e.tag,name:e.label,zone:e.zone,id:e.id,kind:e.kind,
+    kw:(e.kind==='tx'?'transformer bogies bogie bushing bushings lv bushings hv bushings fans fan grille radiator radiators conservator tap changer wheels rails':(SYN[e.kind]||e.kind)),pri:e.pri});
+});
+var searchSel=0,searchRows=[];
+function runSearch(q){
+  q=q.trim().toLowerCase();
+  var box=$('results');
+  if(!q){box.classList.remove('open');box.innerHTML='';searchRows=[];return}
+  function score(r){
+    var tag=r.tag.toLowerCase(),name=r.name.toLowerCase();
+    var area=r.group==='Areas'?40:0;   /* equipment always above Areas */
+    if(tag===q)return area+0; if(tag.indexOf(q)===0)return area+1;
+    if(name.indexOf(q)===0)return area+2;
+    if(r.kw&&r.kw.split(' ').indexOf(q)>=0)return area+3;
+    if(r.kw&&r.kw.indexOf(q)>=0)return area+3; /* alias phrase: lv bushings */
+    if(name.indexOf(q)>=0)return area+5;
+    /* tag substring noise: T1 must not pull MAST1/CT1/VT1; exact and
+       prefix tag matches above already returned */
+    if(tag.indexOf(q)>=0&&!/\d/.test(q))return area+6;
+    if(r.zone.toLowerCase().indexOf(q)>=0)return area+7;
+    return 99;
+  }
+  var hits=searchIdx.map(function(r){return{r:r,s:score(r)}})
+    .filter(function(h){return h.s<99})
+    .sort(function(a,b){return a.s-b.s||(a.r.pri||9)-(b.r.pri||9)||
+      a.r.name.localeCompare(b.r.name)})
+    .slice(0,14);
+  searchRows=hits.map(function(h){return h.r});
+  searchSel=0;
+  if(!hits.length){
+    box.innerHTML='<div class="rgroup">No match</div><div class="rrow"><span class="nm">Try a tag like TX, BRK, HVBUS</span></div>';
+    box.classList.add('open');return;
+  }
+  var html='',lastGroup=null,idx=0;
+  ['Equipment','Instruments','I/O','Areas'].forEach(function(g){
+    var inGroup=hits.filter(function(h){return h.r.group===g});
+    if(!inGroup.length)return;
+    html+='<div class="rgroup">'+g+'</div>';
+    inGroup.forEach(function(h){
+      var r=h.r,myIdx=searchRows.indexOf(r);
+      html+='<div class="rrow'+(myIdx===searchSel?' sel':'')+'" data-idx="'+myIdx+'">'+
+        '<span class="dot"></span><span class="tag">'+esc(r.tag)+'</span>'+
+        '<span class="nm">'+esc(r.name)+'</span><span class="zn">'+esc(r.zone)+'</span></div>';
+    });
+  });
+  box.innerHTML=html;box.classList.add('open');
+  box.querySelectorAll('.rrow[data-idx]').forEach(function(row){
+    row.onclick=function(){chooseSearch(searchRows[+row.dataset.idx])};
+    row.onmouseenter=function(){searchSel=+row.dataset.idx;paintSearchSel()};
+  });
+}
+function paintSearchSel(){
+  $('results').querySelectorAll('.rrow[data-idx]').forEach(function(row){
+    row.classList.toggle('sel',+row.dataset.idx===searchSel)});
+}
+function chooseSearch(r){
+  if(!r)return;
+  $('results').classList.remove('open');
+  $('search').value='';$('search').blur();
+  if(r.id){focusEquip(r.id,true)}
+  else{ /* area: fly to zone centroid */
+    var inZone=E.filter(function(e){return e.zone===r.zoneName});
+    var cx=0,cz=0;inZone.forEach(function(e){cx+=e.x;cz+=e.z});
+    cx/=inZone.length;cz/=inZone.length;
+    S.homeView=false;setMode('orbit');
+    flyOrbitTo(new THREE.Vector3(cx,2,cz),62,HOME.theta,.95,1.35);
+    $('titleZone').textContent=r.zoneName+' · '+inZone.length+' tagged items';
+  }
+}
+$('search').addEventListener('input',function(){runSearch(this.value)});
+$('search').addEventListener('keydown',function(ev){
+  if(ev.key==='ArrowDown'){ev.preventDefault();searchSel=Math.min(searchRows.length-1,searchSel+1);paintSearchSel()}
+  else if(ev.key==='ArrowUp'){ev.preventDefault();searchSel=Math.max(0,searchSel-1);paintSearchSel()}
+  else if(ev.key==='Enter'){ev.preventDefault();chooseSearch(searchRows[searchSel])}
+  else if(ev.key==='Escape'){this.value='';runSearch('');this.blur()}
+});
+
+/* ================= TAG CHIPS ================= */
+var chipEls={};
+E.forEach(function(e){
+  var c=document.createElement('div');
+  c.className='chip';c.dataset.id=e.id;
+  c.innerHTML=esc(e.tag);
+  c.style.display='none';
+  /* pointer-events none: drags starting on a pill orbit the canvas;
+     click-without-move selects via chipAt() in pick(), hover via
+     canvas pointermove. No chip handlers to swallow the drag. */
+  $('chips').appendChild(c);chipEls[e.id]=c;
+});
+var projV=new THREE.Vector3();
+var occRay=new THREE.Raycaster();
+function occluded(e,dist){
+  if(S.mode==='orbit'||dist>70)return false; /* orbit: no raycast cost/flicker */
+  var dir=new THREE.Vector3(e.x-camera.position.x,e.anchorY-camera.position.y,e.z-camera.position.z);
+  occRay.set(camera.position,dir.normalize());occRay.far=Math.max(1,dist-1.2); /* tight: BATT behind building hides */
+  var hits=occRay.intersectObjects(OCC,true);
+  return hits.some(function(h){return h.object.userData.equipId!==e.id});
+}
+function chipAt(cx,cy){
+  var best=null,bestD=1e9;
+  E.forEach(function(e){
+    var el=chipEls[e.id],r=el&&el._hit;
+    if(!r||el.style.display==='none')return;
+    if(cx<r.x0||cx>r.x1||cy<r.y0||cy>r.y1)return;
+    var d=Math.hypot(cx-(r.x0+r.x1)/2,cy-(r.y0+r.y1)/2);
+    if(d<bestD){bestD=d;best=e}
+  });
+  return best;
+}
+function updateChips(){
+  if(S.hideUI)return;
+  var camPos=camera.position;
+  /* extreme low angle or close zoom compresses anchors together:
+     show fewer, higher-priority tags instead of a touching row */
+  var maxChips=S.xray?8:(S.mode==='orbit'
+    ?(orb.radius>70?14:(orb.radius<32||orb.phi>1.28)?10:14)
+    :12);
+  var maxDist=S.mode==='orbit'?210:58;
+  var cand=[];
+  E.forEach(function(e){
+    if(S.xray&&S.route&&S.route.stops.indexOf(e.id)<0&&e.id!==S.selected)return;
+    projV.set(e.x,e.anchorY,e.z);
+    var dist=camPos.distanceTo(projV);
+    if(dist>maxDist)return;
+    if(S.mode!=='orbit'&&dist<3.6&&e.id!==S.selected)return; /* no floating label at arm length */
+    var p=projV.clone().project(camera);
+    if(p.z>1||p.z<-1||p.x<-.98||p.x>.98||p.y<-.98||p.y>.98)return;
+    if(occluded(e,dist))return;
+    cand.push({e:e,dist:dist,x:(p.x*.5+.5)*innerWidth,y:(-p.y*.5+.5)*innerHeight});
+  });
+  cand.sort(function(a,b){
+    var sa=(a.e.id===S.selected?-100:0)+a.e.pri*14+a.dist*.55;
+    var sb=(b.e.id===S.selected?-100:0)+b.e.pri*14+b.dist*.55;
+    return sa-sb;
+  });
+  var placed=[],shown=0;
+  var padX=(S.mode==='orbit'&&orb.phi>1.25)?13:9;
+  cand.forEach(function(c){
+    var el=chipEls[c.e.id];
+    if(shown>=maxChips){el.style.display='none';el._hit=null;return}
+    if(el.offsetWidth)c.e.chipW=el.offsetWidth; /* real width, not stale fallback */
+    var w=c.e.chipW||70,h=22;
+    /* edge guard: chip box stays fully on screen (MOTOR bottom clip) */
+    c.x=clamp(c.x,w/2+6,innerWidth-w/2-6);
+    c.y=clamp(c.y,h+16,innerHeight-58);
+    /* padded rect: pills must clear each other, not merely not overlap.
+       Vertical pad covers pill + pin so stacked rows keep a gap. */
+    var rect={x0:c.x-w/2-padX,x1:c.x+w/2+padX,y0:c.y-h-17,y1:c.y+9};
+    var clash=placed.some(function(r){
+      return rect.x0<r.x1&&rect.x1>r.x0&&rect.y0<r.y1&&rect.y1>r.y0});
+    if(clash&&c.e.id!==S.selected){el.style.display='none';el._hit=null;return}
+    placed.push(rect);shown++;
+    el.classList.toggle('sel',c.e.id===S.selected);
+    el.style.display='block';
+    el.style.left=c.x+'px';el.style.top=c.y+'px';
+    el.style.opacity=1;
+    el._hit={x0:c.x-w/2,x1:c.x+w/2,y0:c.y-h,y1:c.y+9};
+  });
+  E.forEach(function(e){
+    if(!cand.some(function(c){return c.e===e})){
+      chipEls[e.id].style.display='none';chipEls[e.id]._hit=null;
+    }
+  });
+}
+
+/* ================= SLD OVERLAY ================= */
+var sldState={sheet:'all',sel:null,scale:1,panX:0,panY:0};
+var SLDPOS={grid:[110,120],gantry:[240,120],iso1:[370,120],brk:[500,120],ct1:[630,120],sel1:[760,120],vt1:[1010,205],arr1:[1120,205],
+ gantry2:[110,205],iso2:[240,205],brk2:[370,205],ct2:[500,205],sel2:[630,205],vt2:[1010,290],arr2:[1120,290],
+ hvbus:[600,262],busb:[600,318],bc:[905,290],selt1:[420,375],selt2:[760,375],
+ spare:[110,375],jb1:[260,375],es1:[410,205],tx:[420,455],tx2:[760,455],ngr:[915,455],met1:[1065,375],
+ cap:[455,550],cap2:[300,550],lvsw:[650,550],motor:[860,550],load:[1010,550],
+ bldg:[170,640],batt:[365,640],aux1:[505,640],hvac:[625,640],jb2:[745,640],fp1:[860,640],fdr2:[970,640],fdr3:[1075,640],
+ drum1:[110,640],shed:[265,640],prot1:[420,640],earth1:[545,640],auxtx:[685,640],mast1:[825,640],mast2:[935,640],mast3:[1045,640]};
+function sldPos(e){
+  var q=SLDPOS[e.id];
+  return q?{x:q[0],y:q[1]}:{x:600+e.x*9.2,y:380+e.z*9.2};
+}
+function sldSymbol(e,x,y){
+  var k=e.kind,s='';
+  var stroke='#1c222b',fill='#fffdf4';
+  function line(x1,y1,x2,y2,w){return '<line x1="'+x1+'" y1="'+y1+'" x2="'+x2+'" y2="'+y2+
+    '" stroke="'+stroke+'" stroke-width="'+(w||2)+'"/>'}
+  if(k==='tx'){
+    s='<circle cx="'+x+'" cy="'+(y-13)+'" r="17" fill="'+fill+'" stroke="'+stroke+'" stroke-width="2.2"/>'+
+      '<circle cx="'+x+'" cy="'+(y+13)+'" r="17" fill="'+fill+'" stroke="'+stroke+'" stroke-width="2.2"/>';
+  }else if(k==='brk'){
+    s='<rect x="'+(x-11)+'" y="'+(y-11)+'" width="22" height="22" fill="'+fill+'" stroke="'+stroke+'" stroke-width="2.2"/>'+
+      line(x-11,y+11,x+11,y-11,2);
+  }else if(k==='isolator'||k==='earthSwitch'){
+    s=line(x,y+16,x,y-4)+line(x,y-4,x+17,y-17,2.4)+
+      '<circle cx="'+x+'" cy="'+(y-4)+'" r="3" fill="'+stroke+'"/>'+
+      (k==='earthSwitch'?line(x-11,y+20,x+11,y+20)+line(x-7,y+25,x+7,y+25)+line(x-3,y+30,x+3,y+30):'');
+  }else if(k==='ct'){
+    s='<circle cx="'+x+'" cy="'+y+'" r="15" fill="'+fill+'" stroke="'+stroke+'" stroke-width="2.2"/>'+
+      '<circle cx="'+x+'" cy="'+y+'" r="7" fill="none" stroke="'+stroke+'" stroke-width="1.8"/>';
+  }else if(k==='vt'){
+    s='<circle cx="'+x+'" cy="'+y+'" r="15" fill="'+fill+'" stroke="'+stroke+'" stroke-width="2.2"/>'+
+      '<text x="'+x+'" y="'+(y+5)+'" text-anchor="middle" font-size="14" font-weight="700" fill="'+stroke+'">V</text>';
+  }else if(k==='arrester'){
+    s=line(x,y-18,x,y+8)+'<path d="M'+(x-9)+' '+(y+8)+' L'+(x+9)+' '+(y+8)+' L'+x+' '+(y+22)+' Z" fill="'+fill+'" stroke="'+stroke+'" stroke-width="2"/>'+
+      line(x-11,y+27,x+11,y+27)+line(x-7,y+32,x+7,y+32);
+  }else if(k==='bus'){
+    s='<rect x="'+(x-150)+'" y="'+(y-6)+'" width="300" height="12" rx="6" fill="'+stroke+'"/>';
+  }else if(k==='cap'){
+    s=line(x,y-18,x,y-4)+line(x-17,y-4,x+17,y-4,2.6)+line(x-17,y+5,x+17,y+5,2.6)+line(x,y+5,x,y+19);
+  }else if(k==='motor'){
+    s='<circle cx="'+x+'" cy="'+y+'" r="18" fill="'+fill+'" stroke="'+stroke+'" stroke-width="2.2"/>'+
+      '<text x="'+x+'" y="'+(y+6)+'" text-anchor="middle" font-size="16" font-weight="700" fill="'+stroke+'">M</text>';
+  }else if(k==='grid'||k==='gantry'){
+    s=line(x,y+20,x-15,y-16)+line(x,y+20,x+15,y-16)+line(x-15,y-16,x+15,y-16)+
+      line(x,y-16,x,y-30,2.4);
+  }else if(k==='switchgear'){
+    s='<rect x="'+(x-52)+'" y="'+(y-17)+'" width="104" height="34" fill="'+fill+'" stroke="'+stroke+'" stroke-width="2.2"/>';
+    for(var i=1;i<4;i++)s+=line(x-52+i*26,y-17,x-52+i*26,y+17,1.4);
+  }else if(k==='bldg'){
+    s='<rect x="'+(x-46)+'" y="'+(y-24)+'" width="92" height="48" fill="#efe7d2" stroke="'+stroke+'" stroke-width="2"/>'+
+      '<path d="M'+(x-52)+' '+(y-24)+' L'+x+' '+(y-42)+' L'+(x+52)+' '+(y-24)+'" fill="none" stroke="'+stroke+'" stroke-width="2.2"/>'+
+      '<rect x="'+(x-8)+'" y="'+(y+2)+'" width="16" height="22" fill="'+fill+'" stroke="'+stroke+'" stroke-width="1.8"/>'+
+      '<rect x="'+(x-36)+'" y="'+(y-12)+'" width="18" height="14" fill="#b9cdd4" stroke="'+stroke+'" stroke-width="1.4"/>'+
+      '<rect x="'+(x+18)+'" y="'+(y-12)+'" width="18" height="14" fill="#b9cdd4" stroke="'+stroke+'" stroke-width="1.4"/>'+
+      '<text x="'+x+'" y="'+(y-30)+'" text-anchor="middle" font-size="10" font-weight="700" fill="'+stroke+'">CTRL</text>';
+  }else if(k==='battery'){
+    s=line(x-16,y-12,x-16,y+12,3)+line(x-6,y-6,x-6,y+6,5)+
+      line(x+6,y-12,x+6,y+12,3)+line(x+16,y-6,x+16,y+6,5);
+  }else if(k==='mast'){
+    s=line(x,y+22,x,y-26,2.4)+line(x-13,y-14,x+13,y-14)+line(x,y-26,x-7,y-36)+line(x,y-26,x+7,y-36);
+  }else{
+    s='<rect x="'+(x-16)+'" y="'+(y-13)+'" width="32" height="26" rx="4" fill="'+fill+'" stroke="'+stroke+'" stroke-width="2"/>';
+  }
+  return s;
+}
+function sldSvg(sheet,selId,mini){
+  var list=E.filter(function(e){return sheet==='all'||e.sheet===sheet});
+  var ids={};list.forEach(function(e){ids[e.id]=1});
+  /* mini crop: pad past the sheet edges instead of clamping to them,
+     so edge symbols, highlight boxes and tag labels never clip */
+  var vx=0,vy=0,vw=1200,vh=700;
+  if(mini&&selId&&byId[selId]){var sp=sldPos(byId[selId]);
+    vx=sp.x-270;vy=sp.y-198;vw=540;vh=396;}
+  var vb=vx+' '+vy+' '+vw+' '+vh;
+  var s='<svg viewBox="'+vb+'" width="'+vw+'" height="'+vh+'" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg" '+
+    'font-family="Consolas,monospace">';
+  if(mini)s+='<rect x="'+vx+'" y="'+vy+'" width="'+vw+'" height="'+vh+'" fill="#faf7ee"/>';
+  s+='<rect x="14" y="14" width="1172" height="672" fill="none" stroke="#8b927f" stroke-width="1.6"/>';
+  if(!mini){
+    s+='<text x="36" y="52" font-size="25" font-weight="800" fill="#14181d" font-family="sans-serif">'+
+      'VOLTWORKS 66/11 kV SUBSTATION</text>'+
+      '<text x="36" y="78" font-size="14" fill="#6a6f63">'+
+      (sheet==='all'?'SINGLE-LINE DIAGRAM · ALL SHEETS':SHEETNO[sheet].toUpperCase())+
+      ' · LAYOUT INFERRED FROM YARD MODEL</text>'+
+      '<rect x="892" y="28" width="272" height="62" fill="#fffdf4" stroke="#8b927f"/>'+
+      '<text x="906" y="52" font-size="13" fill="#14181d">VOLTWORKS PLANT WALK</text>'+
+      '<text x="906" y="72" font-size="12" fill="#6a6f63">66/11 kV AIS · CLICK SYMBOL TO FLY</text>';
+  }
+  [['aux1','bldg'],['batt','bldg'],['prot1','bldg'],['met1','bldg'],['cap','cap2'],['hvac','bldg']].forEach(function(c){
+    if(!ids[c[0]]||!ids[c[1]])return;
+    var a=sldPos(byId[c[0]]),b=sldPos(byId[c[1]]);
+    s+='<path d="M'+a.x+' '+a.y+' L'+a.x+' '+b.y+' L'+b.x+' '+b.y+'" fill="none" stroke="#8a7a4a" stroke-width="1.7" stroke-dasharray="6 5"/>';
+  });
+  CONNS.forEach(function(c){
+    if(!ids[c[0]]||!ids[c[1]])return;
+    var a=sldPos(byId[c[0]]),b=sldPos(byId[c[1]]);
+    var hot=selId&&(c[0]===selId||c[1]===selId);
+    s+='<path d="M'+a.x+' '+a.y+' L'+b.x+' '+a.y+' L'+b.x+' '+b.y+'" fill="none" stroke="'+
+      (hot?'#d97706':'#3a4350')+'" stroke-width="'+(hot?3.4:1.9)+'"/>';
+  });
+  list.forEach(function(e){
+    var p=sldPos(e),sel=e.id===selId;
+    var hw=e.kind==='bus'?154:e.kind==='switchgear'?56:e.kind==='bldg'?50:27;
+    s+='<g class="sym'+(sel?' sel':'')+'" data-id="'+e.id+'">'+
+      '<rect class="hl" x="'+(p.x-hw)+'" y="'+(p.y-31)+'" width="'+(hw*2)+'" height="64" rx="12"/>'+
+      (sel?'<rect x="'+(p.x-hw)+'" y="'+(p.y-31)+'" width="'+(hw*2)+'" height="64" rx="12" fill="none" stroke="#d97706" stroke-width="2.6" stroke-dasharray="7 5"/>':'')+
+      sldSymbol(e,p.x,p.y)+
+      '<text x="'+p.x+'" y="'+(p.y+47)+'" text-anchor="middle" font-size="'+(mini?17:14)+
+      '" font-weight="700" paint-order="stroke" stroke="#faf7ee" stroke-width="3.5" fill="'+
+      (sel?'#b45309':'#14181d')+'">'+e.tag+'</text>'+
+      (mini||e.pri>3?'':'<text x="'+p.x+'" y="'+(p.y+63)+'" text-anchor="middle" font-size="10.5" '+
+        'paint-order="stroke" stroke="#faf7ee" stroke-width="3" fill="#6a6f63">'+
+        esc(e.label)+'</text>')+
+      '</g>';
+  });
+  return s+'</svg>';
+}
+function renderSld(){
+  var view=$('sldView');
+  view.innerHTML='<div id="sldSvg">'+sldSvg(sldState.sheet,sldState.sel,false)+'</div>';
+  $('sldSheetNo').textContent=sldState.sheet==='all'?'DWG E-101 to E-103':SHEETNO[sldState.sheet];
+  applySldTransform();
+  view.querySelectorAll('.sym').forEach(function(g){
+    g.addEventListener('click',function(ev){
+      ev.stopPropagation();
+      var id=g.dataset.id;
+      closeSld();focusEquip(id,true);
+    });
+  });
+}
+function applySldTransform(){
+  var el=$('sldSvg');if(!el)return;
+  el.style.transform='translate('+sldState.panX+'px,'+sldState.panY+'px) scale('+sldState.scale+')';
+}
+function fitSld(centerId){
+  var view=$('sldView'),w=view.clientWidth,h=view.clientHeight;
+  /* always open fitted: whole sheet centered, selected symbol highlighted in place */
+  sldState.scale=Math.min(w/1240,h/740)*.99;
+  sldState.panX=(w-1200*sldState.scale)/2;
+  sldState.panY=(h-700*sldState.scale)/2;
+  applySldTransform();
+}
+function openSld(sheet,selId){
+  sldState.sheet=sheet||'all';sldState.sel=selId||S.selected;
+  $('sldSheet').value=sldState.sheet;
+  $('sld').classList.add('open');
+  renderSld();
+  requestAnimationFrame(function(){fitSld(null)});
+}
+function closeSld(){$('sld').classList.remove('open')}
+$('sldClose').onclick=closeSld;
+$('sldSheet').onchange=function(){sldState.sheet=this.value;renderSld();fitSld(null)};
+$('sldFit').onclick=function(){fitSld(null)};
+$('sldZoomIn').onclick=function(){sldState.scale=clamp(sldState.scale*1.25,.2,3);applySldTransform()};
+$('sldZoomOut').onclick=function(){sldState.scale=clamp(sldState.scale/1.25,.2,3);applySldTransform()};
+(function(){
+  var drag=null;
+  $('sldView').addEventListener('pointerdown',function(ev){
+    drag={x:ev.clientX,y:ev.clientY,panX:sldState.panX,panY:sldState.panY,moved:false};
+  });
+  $('sldView').addEventListener('pointermove',function(ev){
+    if(!drag)return;
+    var dx=ev.clientX-drag.x,dy=ev.clientY-drag.y;
+    if(Math.abs(dx)+Math.abs(dy)>4)drag.moved=true;
+    sldState.panX=drag.panX+dx;sldState.panY=drag.panY+dy;applySldTransform();
+  });
+  addEventListener('pointerup',function(){drag=null});
+  $('sldView').addEventListener('wheel',function(ev){
+    ev.preventDefault();
+    var f=ev.deltaY<0?1.12:1/1.12;
+    sldState.scale=clamp(sldState.scale*f,.2,3);applySldTransform();
+  },{passive:false});
+})();
+
+/* ================= X-RAY + ROUTES ================= */
+var ghosted=[];
+/* ONE shared ghost material: per-mesh clones forced hundreds of shader
+   program compiles on X-Ray entry (the 11s delay). Shared = one program,
+   precompiled at startup below, applies synchronously this frame.
+   Iteration 6 root cause: ground planes (1100 m grass, gravel, aprons,
+   roads) were ghosted too. In the transparent pass those huge depthWrite
+   false planes blended over the ghosted equipment and washed every
+   silhouette into one faint mass, so the ghost never read. Fix: ground
+   gets a solid dark blueprint material, equipment ghost writes depth so
+   forms stay readable, blob shadows hide, shadows off while ghosted.
+   Self-check: window.__xrayGhostCount = ghosted equipment mesh count,
+   set on entry, 0 after exit; originals restored exactly from _origMat. */
+var GHOST_MAT=new THREE.MeshStandardMaterial({color:0xbfe0f7,transparent:true,opacity:.42,
+  depthWrite:true,emissive:0x4a8ac8,emissiveIntensity:1.5,roughness:.55,metalness:.1,
+  side:THREE.DoubleSide});GHOST_MAT.toneMapped=false;
+/* unlit dark navy: lit standard material + hemi/sun + ACES washed the
+   blueprint ground to medium steel-blue. Basic + toneMapped false pins it. */
+var XRAY_GROUND_MAT=new THREE.MeshBasicMaterial({color:0x050f1e});
+XRAY_GROUND_MAT.toneMapped=false;XRAY_GROUND_MAT.fog=false;
+function restoreUserPanel(){
+  /* user selection made before X-Ray (or picked while it is on) keeps
+     its equipment panel beside the route panel, both entry orders.
+     Route-stop navigation must not replace it. */
+  var r=S.xrayRestore;
+  if(!r||!byId[r.id])return false;
+  S.keepSel=true;
+  select(r.id,true,true);
+  if(r.panel)renderInspect(byId[r.id]);
+  else $('inspect').classList.remove('open');
+  return true;
+}
+function setXray(on){
+  S.xray=on;document.body.classList.toggle('xray',on);
+  $('btnXray').classList.toggle('on',on);
+  $('btnXray').setAttribute('aria-pressed',on?'true':'false');
+  routeGroup.visible=on;
+  if(on){
+    S.homeView=false;
+    /* snapshot a pre-existing user pick before route setup touches
+       selection, so T1-first then X-Ray keeps the T1 panel */
+    S.xrayRestore=(S.keepSel&&S.selected&&byId[S.selected])
+      ?{id:S.selected,panel:$('inspect').classList.contains('open')}:null;
+    if(!S.xrayRestore||!S.xrayRestore.panel)$('inspect').classList.remove('open');
+    $('inview').style.display='none';
+    selRing.visible=false;
+    scene.fog=new THREE.Fog(0x04101f,90,520);
+    sky.visible=false;scene.background=new THREE.Color(0x04101f);renderer.setClearColor(0x04101f,1);
+    renderer.toneMappingExposure=.78;hemi.intensity=.32;sun.intensity=.5;fill.intensity=.04;
+    ghosted=[];
+    yard.traverse(function(o){
+      if(!o.isMesh||!o.material)return;
+      if(o.userData.blob||o.userData.xrayHide){o.userData._wasVisible=o.visible;o.visible=false;ghosted.push(o);return}
+      if(o.material===GHOST_MAT||o.material===XRAY_GROUND_MAT)return;
+      o.userData._origMat=o.material;
+      o.userData._origCast=o.castShadow;o.userData._origRecv=o.receiveShadow;
+      o.material=o.userData.ground?XRAY_GROUND_MAT:GHOST_MAT;
+      o.castShadow=false;o.receiveShadow=false;
+      ghosted.push(o);
+    });
+    window.__xrayGhostCount=ghosted.filter(function(o){
+      return o.material===GHOST_MAT}).length;
+    if(window.console)console.info('X-Ray ghosted meshes',window.__xrayGhostCount);
+    /* synchronous: shared precompiled program, no compile storm */
+    if(!S.route)openRoute(ROUTES[0].id);
+    /* re-entry: stop follows the restored selection, not the old stop */
+    var entrySel=S.xrayRestore?S.xrayRestore.id:
+      ((S.keepSel&&S.selected)?S.selected:null);
+    if(entrySel)syncRouteToSelection(entrySel);
+    renderRoute();
+    restoreUserPanel();
+    forceRender();
+  }else{
+    scene.fog=new THREE.Fog(0xdccfae,150,640);
+    sky.visible=true;scene.background=null;renderer.setClearColor(0x000000,0);
+    renderer.toneMappingExposure=.99;hemi.intensity=.46;sun.intensity=2.25;fill.intensity=.10;
+    ghosted.forEach(function(o){
+      if(o.userData.blob||o.userData.xrayHide){o.visible=o.userData._wasVisible!==false;return}
+      if(o.userData._origMat)o.material=o.userData._origMat;
+      o.castShadow=!!o.userData._origCast;
+      o.receiveShadow=!!o.userData._origRecv;
+    });
+    ghosted=[];window.__xrayGhostCount=0;
+    $('route').classList.remove('open');S.follow=false;
+    var restore=S.xrayRestore||((S.keepSel&&S.selected&&byId[S.selected])
+      ?{id:S.selected,panel:true}:null);
+    S.xrayRestore=null;
+    if(restore&&byId[restore.id]){
+      /* user pick from either order survives exit: selection, panel
+         and subtitle restored, ring comes back on the equipment */
+      var keepE=byId[restore.id];
+      S.keepSel=true;
+      select(keepE.id,true,true);
+      if(restore.panel)renderInspect(keepE);
+      else $('inspect').classList.remove('open');
+      $('titleZone').textContent='Overview · '+keepE.label;
+      /* exit lands back on the selected equipment, not the route stop
+         or overview the X-Ray camera happened to be parked on */
+      setMode('orbit');
+      var exitTheta=keepE.kind==='tx'?2.25:
+        Math.atan2(camera.position.x-keepE.x,camera.position.z-keepE.z);
+      if(Math.hypot(camera.position.x-keepE.x,camera.position.z-keepE.z)<6)
+        exitTheta=HOME.theta;
+      var exitR=keepE.kind==='tx'?clamp(Math.max(keepE.w,keepE.d)*1.55+8,16,26):
+        clamp(Math.max(keepE.w,keepE.d)*2.6+13,20,64);
+      var exitShift=innerWidth>900&&restore.panel?exitR*.30:0;
+      flyOrbitTo(new THREE.Vector3(
+        keepE.x+Math.cos(exitTheta)*exitShift,
+        keepE.kind==='tx'?2.0:Math.max(1.6,keepE.h*.42),
+        keepE.z-Math.sin(exitTheta)*exitShift),
+        exitR,exitTheta,keepE.kind==='tx'?1.08:.98,1.15);
+      inviewKey='';updateInview();
+    }else{
+      /* no leftover lime stop label/chip after exit */
+      select(null,false,true);
+      document.querySelectorAll('.chip.sel').forEach(function(c){c.classList.remove('sel')});
+      selRing.visible=false;
+    }
+    forceRender();
+  }
+}
+function showRoute(r){
+  ROUTES.forEach(function(x){
+    var active=x===r;
+    x.tube.visible=active;x.glow.visible=active;
+    x.dots.forEach(function(d){d.visible=active});
+    x.stopMeshes.forEach(function(m){m.visible=active});
+  });
+}
+function syncRouteToSelection(id){
+  /* X-Ray re-entry (and picks inside X-Ray): route + stop follow the
+     selected equipment when it is a stop on any route */
+  if(!id)return false;
+  var cur=S.route,idx=cur?cur.stops.indexOf(id):-1;
+  if(idx<0){
+    var found=null;
+    ROUTES.forEach(function(r){if(!found&&r.stops.indexOf(id)>=0)found=r});
+    if(!found)return false;
+    S.route=found;idx=found.stops.indexOf(id);
+  }
+  S.routeStop=idx;showRoute(S.route);
+  return true;
+}
+function openRoute(id){
+  S.route=ROUTES.filter(function(r){return r.id===id})[0]||ROUTES[0];
+  S.routeStop=0;
+  showRoute(S.route);
+  renderRoute();
+  gotoStop(0,false);
+  forceRender();
+}
+function renderRoute(){
+  var r=S.route;if(!r)return;
+  var stop=byId[r.stops[S.routeStop]];
+  $('route').innerHTML=
+    '<h3>X-Ray · Power routes</h3>'+
+    '<div class="rsub">Ghosted yard ('+(window.__xrayGhostCount||0)+' meshes), live route glowing. Follow the flow stop by stop.</div>'+
+    '<div class="rsel">'+ROUTES.map(function(x){
+      return '<button data-route="'+x.id+'" class="'+(x===r?'on':'')+'">'+
+        '<span class="sw" style="background:'+x.color+'"></span>'+esc(x.name)+
+        '<span style="margin-left:auto;color:var(--mut);font-family:var(--mono);font-size:10.5px">'+
+        esc(x.medium)+'</span></button>'}).join('')+'</div>'+
+    '<div class="stops">'+r.stops.map(function(id,i){
+      return '<button class="stopdot'+(i===S.routeStop?' on':i<S.routeStop?' done':'')+
+        '" data-stop="'+i+'" title="'+byId[id].tag+'">'+(i+1)+'</button>'}).join('')+
+      '<span style="font-family:var(--mono);font-size:10.5px;color:var(--mut)">'+
+      r.stops.map(function(id){return byId[id].tag}).join(' → ')+'</span></div>'+
+    '<div id="routeStop"><b>'+stop.tag+' · '+esc(stop.label)+'</b><br>'+esc(stop.sub)+'</div>'+
+    '<div class="btnrow"><button id="rPrev">Prev</button>'+
+    '<button id="rFollow" class="'+(S.follow?'on':'')+'">'+(S.follow?'Pause flow':'Follow flow')+'</button>'+
+    '<button id="rNext">Next</button>'+
+    '<button id="rInspect">Inspect stop</button></div>'+
+    '<details><summary>Details</summary>'+
+    '<p style="font-size:12.5px;line-height:1.55;color:#dddacd;margin:7px 0">'+esc(r.detail)+'</p>'+
+    '<div class="thumb" id="rThumb">'+sldSvg(stop.sheet,stop.id,true)+'</div>'+
+    '<div class="meta">ROUTE '+r.id.toUpperCase()+' · '+esc(r.medium.toUpperCase())+
+    '<br>DRAWING '+SHEETNO[stop.sheet]+' · STOP '+(S.routeStop+1)+' OF '+r.stops.length+'</div>'+
+    (S.routeStop===r.stops.length-1?quizHtml(r,'r'):'')+
+    '</details>';
+  $('route').classList.add('open'); /* site map stays, moved right in xray */
+  $('route').querySelectorAll('[data-route]').forEach(function(b){
+    b.onclick=function(){S.follow=false;openRoute(b.dataset.route)}});
+  $('route').querySelectorAll('[data-stop]').forEach(function(b){
+    b.onclick=function(){gotoStop(+b.dataset.stop,true)}});
+  $('rPrev').onclick=function(){gotoStop(Math.max(0,S.routeStop-1),true)};
+  $('rNext').onclick=function(){gotoStop(Math.min(r.stops.length-1,S.routeStop+1),true)};
+  $('rFollow').onclick=function(){S.follow=!S.follow;renderRoute()};
+  $('rInspect').onclick=function(){$('route').classList.remove('open');
+    S.keepSel=true;if(S.xray)S.xrayRestore={id:stop.id,panel:true};
+    select(stop.id);renderInspect(stop)};
+  var th=$('rThumb');if(th)th.onclick=function(){openSld(stop.sheet,stop.id)};
+  bindQuiz(r,'r');
+}
+function gotoStop(i,fly){
+  var r=S.route;if(!r)return;
+  S.routeStop=clamp(i,0,r.stops.length-1);
+  var e=byId[r.stops[S.routeStop]];
+  if(!S.xrayRestore)S.keepSel=false;
+  select(e.id,true,true);
+  $('inspect').classList.remove('open');
+  if(fly!==false){
+    setMode('orbit');
+    var theta=Math.atan2(camera.position.x-e.x,camera.position.z-e.z);
+    flyOrbitTo(new THREE.Vector3(e.x,Math.max(2,e.h*.45),e.z),
+      clamp(Math.max(e.w,e.d)*2.4+16,24,58),theta,.92,1.25);
+  }
+  renderRoute();
+  restoreUserPanel(); /* route navigation keeps the user panel */
+  forceRender();
+}
+function quizHtml(r,prefix){
+  return '<div class="sec">Check</div><p style="font-size:13px;font-weight:600">'+esc(r.quiz.q)+'</p>'+
+    r.quiz.opts.map(function(o,i){
+      return '<button class="quizopt" data-quiz="'+prefix+'" data-i="'+i+'">'+esc(o)+'</button>'}).join('')+
+    '<div id="'+prefix+'QuizMsg" style="font-size:12.5px;margin-top:8px;color:var(--mut)"></div>';
+}
+function bindQuiz(r,prefix){
+  document.querySelectorAll('[data-quiz="'+prefix+'"]').forEach(function(b){
+    b.onclick=function(){
+      var i=+b.dataset.i,msg=$(prefix+'QuizMsg');
+      document.querySelectorAll('[data-quiz="'+prefix+'"]').forEach(function(x){
+        x.classList.remove('right','wrong')});
+      if(i===r.quiz.a){b.classList.add('right');if(msg)msg.textContent='Correct. That is the device doing the work on this route.'}
+      else{b.classList.add('wrong');if(msg)msg.textContent='Not quite. Follow the glowing route back and check each stop.'}
+    };
+  });
+}
+
+/* ================= TOUR ================= */
+var TOUR=[
+ {id:'grid',t:'Power arrives',p:'The 66 kV utility line lands on the infeed gantry. Shield wire above, three phases below, clearances sized for lightning as much as load.'},
+ {id:'brk',t:'Protection first',p:'Bay 1 breaker B1 carries the station and can interrupt 31.5 kA of fault current. The isolator beside it gives crews a visible open gap.'},
+ {id:'hvbus',t:'Double busbar, two infeeds',p:'Bay 1 and T1 run on Bus A, Bay 2 and T2 on Bus B, bus coupler closed. Selector isolators let any circuit move to the other bus for maintenance without losing supply.'},
+ {id:'tx',t:'Step down',p:'Transformer T1 drops 66 kV to 11 kV. Radiators, fans and the conservator keep 7.5 MVA of oil-insulated iron cool and breathing.'},
+ {id:'lvsw',t:'Distribution',p:'The 11 kV switchgear lineup splits power to feeders. Capacitor banks hold power factor at 0.95 so transformers carry real load, not reactive current.'},
+ {id:'bldg',t:'The brain',p:'Protection relays, SCADA and 110 V DC live in the control building. If AC fails, batteries still trip breakers and raise alarms.'}
+];
+function startTour(){
+  S.homeView=false;
+  S.interacted=true;
+  if(S.xray)setXray(false);
+  S.tour={i:0,playing:true,t:0,quiz:false};
+  $('tour').classList.add('open');
+  setMode('orbit');
+  tourGo(0);
+  updateHint();
+}
+function tourGo(i){
+  var tour=S.tour;if(!tour)return;
+  tour.i=clamp(i,0,TOUR.length-1);tour.t=0;tour.quiz=false;
+  var ch=TOUR[tour.i],e=byId[ch.id];
+  select(e.id,true);$('inspect').classList.remove('open');
+  var theta=HOME.theta+tour.i*.55;
+  flyOrbitTo(new THREE.Vector3(e.x,Math.max(2,e.h*.45),e.z),
+    clamp(Math.max(e.w,e.d)*2.5+17,25,60),theta,.94,1.5);
+  $('tour').innerHTML=
+    '<div class="chap">Tour · Chapter '+(tour.i+1)+' of '+TOUR.length+' · '+e.tag+'</div>'+
+    '<h3>'+esc(ch.t)+'</h3><p>'+esc(ch.p)+'</p>'+
+    '<div class="tbtns"><button id="tPrev">Prev</button>'+
+    '<button id="tPause">'+(tour.playing?'Pause':'Play')+'</button>'+
+    '<button id="tNext">'+(tour.i===TOUR.length-1?'Finish':'Next')+'</button>'+
+    '<span class="sp"></span><button id="tExit">Exit tour</button></div>';
+  $('tPrev').onclick=function(){tourGo(tour.i-1)};
+  $('tNext').onclick=function(){
+    if(tour.i>=TOUR.length-1)tourQuiz();else tourGo(tour.i+1)};
+  $('tPause').onclick=function(){tour.playing=!tour.playing;this.textContent=tour.playing?'Pause':'Play'};
+  $('tExit').onclick=endTour;
+}
+function tourQuiz(){
+  var tour=S.tour;if(!tour)return;
+  tour.quiz=true;tour.playing=false;
+  var r=ROUTES[2];
+  $('tour').innerHTML=
+    '<div class="chap">Tour · Final check</div><h3>One question</h3>'+
+    quizHtml(r,'t')+
+    '<div class="tbtns"><button class="primary" id="tExplore">Explore the yard</button>'+
+    '<span class="sp"></span><button id="tExit2">Exit</button></div>';
+  bindQuiz(r,'t');
+  $('tExplore').onclick=function(){endTour();focusEquip('tx',true)};
+  $('tExit2').onclick=endTour;
+  $('progress').style.width='100%';
+}
+function endTour(){
+  S.tour=null;$('tour').classList.remove('open');
+  $('progress').style.width='0';updateHint();
+}
+
+/* ================= IN-VIEW + SITE MAP ================= */
+function nearestEquip(n){
+  return E.map(function(e){
+    return{e:e,d:Math.hypot(e.x-camera.position.x,e.z-camera.position.z)}})
+    .sort(function(a,b){return a.d-b.d}).slice(0,n);
+}
+var inviewTimer=0;
+var inviewKey='';
+function syncInviewBtn(){var b=$('btnInview');if(b){b.classList.toggle('on',!!S.inviewShow);
+  b.setAttribute('aria-pressed',S.inviewShow?'true':'false')}}
+function updateInview(){
+  var near=nearestEquip(4);
+  var key=near.map(function(n){return n.e.id}).join(',')+'|'+S.selected+'|'+S.mode+
+    '|'+(orb.radius>78?'far':'near');
+  /* subtitle: gate spawn and current selection win over nearest-equipment
+     zone (stale LV DISTRIBUTION after T1 search, AUXILIARY at the gate) */
+  var selE=S.selected?byId[S.selected]:null;
+  $('titleZone').textContent=
+    (S.mode==='walk'&&camera.position.z>25&&Math.abs(camera.position.x)<9)?'Walking · Gate':
+    selE?((S.mode==='walk'?'Walking':S.mode==='fly'?'Flying':'Overview')+' · '+selE.label):
+    (S.mode==='walk'?'Walking':S.mode==='fly'?'Flying':'Overview')+
+    ' · '+((S.homeView&&S.mode==='orbit')||(S.mode==='orbit'&&orb.radius>78)?'Whole yard':near[0].e.zone);
+  /* in-view only on user toggle or after real movement from spawn;
+     never auto-opens at the gate (Auxiliary panel over clean plant view) */
+  $('inview').style.display=(S.xray||S.tour||$('inspect').classList.contains('open'))?'none':
+    ((S.mode!=='orbit'&&S.inviewShow)?'block':'none');
+  if(key===inviewKey)return;
+  inviewKey=key;
+  var zone=S.mode==='orbit'&&orb.radius>78?'Whole yard':near[0].e.zone;
+  
+  var sheet=near[0].e.sheet;
+  $('inview').innerHTML=
+    '<div class="zone">'+esc(zone)+'</div>'+
+    '<div class="zsub">IN VIEW · '+SHEETNO[sheet]+'</div>'+
+    '<div class="thumb" id="ivThumb">'+sldSvg(sheet,S.selected,true)+'</div>'+
+    near.map(function(n){
+      return '<div class="erow" data-id="'+n.e.id+'"><span class="tag">'+n.e.tag+
+        '</span><span>'+esc(n.e.label)+'</span><span class="d">'+Math.round(n.d)+' m</span></div>'}).join('')+
+    '<div class="btnrow"><button id="ivOpen">Open full drawing</button></div>';
+  $('ivThumb').onclick=function(){openSld(sheet,S.selected)};
+  $('ivOpen').onclick=function(){openSld(sheet,S.selected)};
+  $('inview').querySelectorAll('.erow').forEach(function(row){
+    row.onclick=function(){focusEquip(row.dataset.id,true)}});
+}
+function buildMap(){
+  var s='<rect x="6" y="6" width="168" height="86" rx="8" fill="#2a2f36"/>';
+  s+='<rect x="84" y="6" width="7" height="86" fill="#4a5058"/>';       /* spine road */
+  s+='<rect x="6" y="34" width="168" height="6" fill="#4a5058"/>';
+  s+='<rect x="6" y="66" width="168" height="6" fill="#4a5058"/>';
+  var mapLabels='';
+  E.forEach(function(e){
+    var x=90+e.x*1.38,y=49+e.z*1.14;
+    s+='<circle cx="'+x.toFixed(1)+'" cy="'+y.toFixed(1)+'" r="'+(e.pri<=2?4:2.7)+
+      '" fill="'+(e.pri<=2?'#ffb224':'#8f9a8a')+'"><title>'+e.tag+' '+e.label+'</title></circle>';
+    if(e.pri===1){ /* labels in a second pass, haloed, never under dots */
+      var off={grid:[-4,11,'end'],hvbus:[8,-4,'start'],tx:[-6,11,'end'],
+        tx2:[6,11,'start']}[e.id]||[5,3,'start'];
+      mapLabels+='<text x="'+(x+off[0]).toFixed(1)+'" y="'+(y+off[1]).toFixed(1)+
+        '" text-anchor="'+off[2]+'" font-size="7.5" fill="#e8e2cc"'+
+        ' stroke="#14181d" stroke-width="2.4" paint-order="stroke"'+
+        ' font-family="monospace">'+e.tag+'</text>'}
+  });
+  s+=mapLabels;
+  s+='<path id="mapCone" fill="rgba(216,242,110,.32)"/>';
+  s+='<circle id="mapCam" r="5" fill="#d8f26e" stroke="#14181d" stroke-width="1.6"/>';
+  s+='<circle cx="16" cy="102" r="3.4" fill="#ffb224"/><text x="23" y="106" font-size="9.5" fill="#a8b39c" font-family="monospace">major</text>';
+  s+='<circle cx="72" cy="102" r="2.4" fill="#8f9a8a"/><text x="79" y="106" font-size="9.5" fill="#a8b39c" font-family="monospace">minor</text>';
+  s+='<rect x="118" y="98" width="10" height="7" fill="none" stroke="#a8b39c" stroke-width="1.4"/><text x="132" y="106" font-size="9.5" fill="#a8b39c" font-family="monospace">gate</text>';
+  $('mapSvg').innerHTML=s;
+}
+function updateMap(){
+  var cam=$('mapCam'),cone=$('mapCone');
+  if(!cam)return;
+  var x=clamp(90+camera.position.x*1.38,8,172),y=clamp(49+camera.position.z*1.14,8,90);
+  cam.setAttribute('cx',x);cam.setAttribute('cy',y);
+  var dir=new THREE.Vector3();camera.getWorldDirection(dir);
+  var ang=Math.atan2(dir.z,dir.x),spread=.42,len=30;
+  cone.setAttribute('d','M'+x+' '+y+' L'+(x+Math.cos(ang-spread)*len)+' '+(y+Math.sin(ang-spread)*len)+
+    ' L'+(x+Math.cos(ang+spread)*len)+' '+(y+Math.sin(ang+spread)*len)+' Z');
+}
+/* keep site map clear of the detail panel in every open/close path */
+(function(){
+  function syncPanelClass(){
+    document.body.classList.toggle('inspect-open',
+      $('inspect').classList.contains('open'));
+  }
+  new MutationObserver(syncPanelClass).observe($('inspect'),
+    {attributes:true,attributeFilter:['class']});
+  syncPanelClass();
+})();
+$('mapMin').onclick=function(){
+  var m=$('sitemap');m.classList.toggle('min');
+  this.textContent=m.classList.contains('min')?'+':'–';
+};
+
+/* ================= INPUT ================= */
+var keys={},drag=null,pinch=null;
+if('ontouchstart' in window)document.body.classList.add('touch');
+canvas.addEventListener('pointerdown',function(ev){
+  S.interacted=true;
+  drag={x:ev.clientX,y:ev.clientY,moved:0,id:ev.pointerId};
+  canvas.setPointerCapture(ev.pointerId);
+});
+canvas.addEventListener('pointermove',function(ev){
+  if(!drag){
+    /* chip hover without chip pointer events: tooltip + hot pill */
+    var he=chipAt(ev.clientX,ev.clientY),t=$('tooltip');
+    document.querySelectorAll('.chip.hot').forEach(function(c){
+      if(!he||c.dataset.id!==he.id)c.classList.remove('hot')});
+    if(he){
+      chipEls[he.id].classList.add('hot');
+      t.querySelector('.t').textContent=he.tag+' · '+he.label;
+      t.querySelector('.s').textContent=he.sub+' · '+he.zone;
+      t.style.display='block';
+      t.style.left=Math.min(innerWidth-270,ev.clientX+14)+'px';
+      t.style.top=(ev.clientY+16)+'px';
+      canvas.style.cursor='pointer';
+    }else{t.style.display='none';canvas.style.cursor=''}
+    return;
+  }
+  if(ev.pointerId!==drag.id)return;
+  $('tooltip').style.display='none';
+  var dx=ev.clientX-drag.x,dy=ev.clientY-drag.y;
+  drag.moved+=Math.abs(dx)+Math.abs(dy);
+  drag.x=ev.clientX;drag.y=ev.clientY;
+  if(S.mode==='orbit'){
+    if(Math.abs(dx)+Math.abs(dy)>2){S.homeView=false;camAnim=null}
+    orbT.theta-=dx*.0052;
+    orbT.phi=clamp(orbT.phi-dy*.0042,.18,1.48);
+  }else{
+    var st=S.mode==='walk'?walk:fly;
+    st.yaw-=dx*.0034;
+    st.pitch=clamp(st.pitch-dy*.003,-1.35,1.35);
+  }
+});
+canvas.addEventListener('pointerleave',function(){if(!drag)hideTooltip()});
+canvas.addEventListener('pointerup',function(ev){
+  var wasDrag=drag&&drag.moved>7;
+  drag=null;
+  if(wasDrag||camAnim)return;
+  pick(ev.clientX,ev.clientY);
+});
+canvas.addEventListener('wheel',function(ev){
+  ev.preventDefault();S.interacted=true;
+  if(S.mode==='orbit'){
+    S.homeView=false;
+    orbT.radius=clamp(orbT.radius*(ev.deltaY>0?1.1:.9),14,230);
+  }else{
+    var st=S.mode==='walk'?walk:fly;
+    st.pitch=clamp(st.pitch-ev.deltaY*.0004,-1.35,1.35);
+  }
+},{passive:false});
+canvas.addEventListener('touchmove',function(ev){
+  if(ev.touches.length===2){
+    ev.preventDefault();
+    var d=Math.hypot(ev.touches[0].clientX-ev.touches[1].clientX,
+      ev.touches[0].clientY-ev.touches[1].clientY);
+    if(pinch&&S.mode==='orbit')orbT.radius=clamp(orbT.radius*pinch/d,14,230);
+    pinch=d;
+  }
+},{passive:false});
+canvas.addEventListener('touchend',function(){pinch=null});
+var ray=new THREE.Raycaster(),mouseV=new THREE.Vector2();
+function pick(cx,cy){
+  var ce=chipAt(cx,cy); /* click without move on a pill selects it */
+  if(ce){focusEquip(ce.id,true);return}
+  mouseV.set(cx/innerWidth*2-1,-(cy/innerHeight)*2+1);
+  ray.setFromCamera(mouseV,camera);
+  var hits=ray.intersectObjects(yard.children,true);
+  for(var i=0;i<hits.length;i++){
+    var id=hits[i].object.userData.equipId;
+    if(id){focusEquip(id,true);return}
+  }
+  select(null);
+}
+/* joystick */
+var joyVec={x:0,y:0};
+(function(){
+  var joy=$('joy'),knob=$('joyKnob'),active=null;
+  joy.addEventListener('pointerdown',function(ev){active=ev.pointerId;joy.setPointerCapture(ev.pointerId);move(ev)});
+  joy.addEventListener('pointermove',function(ev){if(ev.pointerId===active)move(ev)});
+  function end(){active=null;joyVec={x:0,y:0};knob.style.transform='translate(-50%,-50%)'}
+  joy.addEventListener('pointerup',end);joy.addEventListener('pointercancel',end);
+  function move(ev){
+    var r=joy.getBoundingClientRect();
+    var dx=ev.clientX-(r.left+r.width/2),dy=ev.clientY-(r.top+r.height/2);
+    var len=Math.hypot(dx,dy),max=r.width/2-8;
+    if(len>max){dx*=max/len;dy*=max/len}
+    joyVec={x:dx/max,y:dy/max};
+    knob.style.transform='translate(calc(-50% + '+dx+'px),calc(-50% + '+dy+'px))';
+  }
+})();
+function typing(ev){
+  var t=ev.target;
+  return t&&(t.tagName==='INPUT'||t.tagName==='TEXTAREA'||t.tagName==='SELECT'||t.isContentEditable);
+}
+addEventListener('keydown',function(ev){
+  if(ev.key==='/'&&!typing(ev)){ev.preventDefault();$('search').focus();return}
+  if(typing(ev))return;
+  var k=ev.key.toLowerCase();
+  keys[k]=true;keys[ev.key]=true;
+  if(k===' '||ev.key===' ')keys[' ']=true;
+  if(['arrowup','arrowdown',' '].indexOf(k)>=0)ev.preventDefault();
+  S.interacted=true;
+  if(k==='h')home();
+  else if(k==='c')toggleHide();
+  else if(k==='f')setMode(S.mode==='walk'?'fly':'walk');
+  else if(k==='x')setXray(!S.xray);
+  else if(k==='m'){$('sld').classList.contains('open')?closeSld():openSld('all',S.selected)}
+  else if(k==='escape'){
+    if($('sld').classList.contains('open'))closeSld();
+    else if(S.tour)endTour();
+    else if(S.xray)setXray(false);
+    else select(null);
+  }
+  else if(S.tour&&k===' '){S.tour.playing=!S.tour.playing;var pb=$('tPause');if(pb)pb.textContent=S.tour.playing?'Pause':'Play'}
+  else if(S.tour&&ev.key==='ArrowRight'){S.tour.i>=TOUR.length-1?tourQuiz():tourGo(S.tour.i+1)}
+  else if(S.tour&&ev.key==='ArrowLeft')tourGo(S.tour.i-1);
+});
+addEventListener('keyup',function(ev){
+  keys[ev.key.toLowerCase()]=false;keys[ev.key]=false;
+  if(ev.key===' ')keys[' ']=false;
+});
+function toggleHide(){
+  S.hideUI=!S.hideUI;
+  document.body.classList.toggle('hideui',S.hideUI);
+  if(S.hideUI)flashHint('UI hidden. Press C to bring it back.');
+}
+$('btnStep').onclick=stepInside;
+$('btnTour').onclick=startTour;
+$('btnOrbit').onclick=function(){goOverview(true)};
+$('btnWalk').onclick=function(){
+  if(S.mode!=='walk'&&camera.position.y>8){walk.pos.set(-2,1.7,33);walk.yaw=0;walk.pitch=-.02;
+    S.inviewShow=false;S.inviewAnchor=walk.pos.clone();syncInviewBtn()}
+  setMode('walk');forceRender()};
+$('btnFly').onclick=function(){setMode('fly');forceRender()};
+$('btnXray').onclick=function(){setXray(!S.xray)};
+$('btnInview').onclick=function(){S.inviewShow=!S.inviewShow;syncInviewBtn();inviewKey='';updateInview();forceRender()};
+$('btnSld').onclick=function(){openSld('all',S.selected)};
+$('btnHome').onclick=home;
+$('btnHide').onclick=toggleHide;
+
+/* ================= MOVEMENT + COLLISION ================= */
+function collide(pos){
+  pos.x=clamp(pos.x,-FENCE.x+1.2,FENCE.x-1.2);
+  pos.z=clamp(pos.z,-FENCE.z+1.2,FENCE.z-1.2);
+  E.forEach(function(e){
+    if(e.kind==='mast'||e.kind==='bus')return;
+    var hw=e.w/2+.55,hd=e.d/2+.55;
+    var dx=pos.x-e.x,dz=pos.z-e.z;
+    if(Math.abs(dx)<hw&&Math.abs(dz)<hd){
+      var px=hw-Math.abs(dx),pz=hd-Math.abs(dz);
+      if(px<pz)pos.x=e.x+(dx>=0?hw:-hw);
+      else pos.z=e.z+(dz>=0?hd:-hd);
+    }
+  });
+}
+function moveStep(dt){
+  var sprint=keys['shift']?2.3:1;
+  if(S.mode==='walk'){
+    var sp=5.2*sprint;
+    var f=(keys['w']?1:0)-(keys['s']?1:0)-joyVec.y;
+    var r=(keys['d']?1:0)-(keys['a']?1:0)+joyVec.x;
+    var sin=Math.sin(walk.yaw),cos=Math.cos(walk.yaw);
+    walk.pos.x+=(-sin*f+cos*r)*sp*dt;
+    walk.pos.z+=(-cos*f-sin*r)*sp*dt;
+    if(keys[' ']&&walk.grounded){walk.vy=4.6;walk.grounded=false}
+    walk.vy-=12.5*dt;
+    walk.pos.y+=walk.vy*dt;
+    if(walk.pos.y<=1.7){walk.pos.y=1.7;walk.vy=0;walk.grounded=true}
+    collide(walk.pos);
+    if(!S.inviewShow&&S.inviewAnchor&&
+       Math.hypot(walk.pos.x-S.inviewAnchor.x,walk.pos.z-S.inviewAnchor.z)>1.5){
+      S.inviewShow=true;syncInviewBtn();inviewKey='';updateInview();
+    }
+    camera.position.copy(walk.pos);
+    camera.rotation.order='YXZ';
+    camera.rotation.set(walk.pitch,walk.yaw,0);
+  }else if(S.mode==='fly'){
+    var sp2=17*sprint;
+    var f2=(keys['w']?1:0)-(keys['s']?1:0)-joyVec.y;
+    var r2=(keys['d']?1:0)-(keys['a']?1:0)+joyVec.x;
+    var u=(keys['e']?1:0)-(keys['q']?1:0);
+    var dir=new THREE.Vector3();camera.getWorldDirection(dir);
+    var right=new THREE.Vector3().crossVectors(dir,camera.up).normalize();
+    fly.pos.addScaledVector(dir,f2*sp2*dt);
+    fly.pos.addScaledVector(right,r2*sp2*dt);
+    fly.pos.y+=u*sp2*.8*dt;
+    fly.pos.x=clamp(fly.pos.x,-190,190);
+    fly.pos.z=clamp(fly.pos.z,-190,190);
+    fly.pos.y=clamp(fly.pos.y,1.2,150);
+    camera.position.copy(fly.pos);
+    camera.rotation.order='YXZ';
+    camera.rotation.set(fly.pitch,fly.yaw,0);
+  }
+}
+
+/* ================= MAIN LOOP ================= */
+function resize(){
+  renderer.setSize(innerWidth,innerHeight);
+  camera.aspect=innerWidth/innerHeight;
+  camera.fov=innerWidth<700?56:46;
+  camera.updateProjectionMatrix();
+}
+addEventListener('resize',resize);resize();
+buildMap();updateHint();updateInview();
+
+/* ================= VINISH GLB PREVIEW (local only, not deployed) =================
+   Hero equipment swaps from procedural placeholder to Vinish GLB (CC BY 4.0)
+   when each file loads. Procedural group stays on any load error.
+   Uniform scale only. Placed size is written back to e.w/e.d/e.h so collision
+   (collide() reads e.w/e.d), selection ring and inspect footprint match the
+   visible model. Label anchor is reset to placed height + 0.45, capped 10.2.
+   auxtx stays procedural: the power transformer GLB at tx scale is far too
+   large for an 11/0.415 kV station aux transformer. */
+var VINISH=[
+ {file:'assets/models/substation-power-transformer.glb',
+  targets:[{id:'tx',scale:.885},{id:'tx2',scale:.885}]},
+ {file:'assets/models/substation-circuit-breaker.glb',
+  targets:[{id:'brk',scale:1},{id:'brk2',scale:1},{id:'bc',scale:1}]},
+ {file:'assets/models/substation-disconnect-switch.glb',
+  targets:[{id:'iso1',scale:1},{id:'iso2',scale:1},{id:'sel1',scale:1},{id:'sel2',scale:1},{id:'selt1',scale:1},{id:'selt2',scale:1}]},
+ {file:'assets/models/substation-gantry.glb',
+  targets:[{id:'grid',scale:1},{id:'gantry',scale:.767},{id:'gantry2',scale:.767}]},
+ {file:'assets/models/substation-busbar-section.glb',
+  targets:[{id:'hvbus',scale:1.03,tiles:4},{id:'busb',scale:1.03,tiles:4}]}
+];
+window.__vinishPreview={loaded:[],failed:[]};
+function vinishSwap(e,sceneRoot,tgt){
+  var wrap=new THREE.Group();
+  var tiles=tgt.tiles||1,placed=null;
+  for(var i=0;i<tiles;i++){
+    var inst=sceneRoot.clone(true); /* shares geometry and materials */
+    inst.scale.setScalar(tgt.scale);
+    if(tgt.rotY)inst.rotation.y=tgt.rotY;
+    inst.updateMatrixWorld(true);
+    var bb=new THREE.Box3().setFromObject(inst);
+    var size=new THREE.Vector3();bb.getSize(size);
+    /* centre footprint on equipment origin, ground at minY 0 */
+    inst.position.set(-(bb.min.x+bb.max.x)/2+(i-(tiles-1)/2)*size.x,
+      -bb.min.y,-(bb.min.z+bb.max.z)/2);
+    wrap.add(inst);
+    placed={w:size.x*tiles,h:size.y,d:size.z};
+  }
+  /* keep the blob shadow, resized to the placed footprint */
+  var blob=null;
+  e.group.children.slice().forEach(function(c){
+    if(c.userData&&c.userData.blob)blob=c;
+    e.group.remove(c);
+  });
+  if(blob){
+    blob.scale.set((placed.w*1.18+1.2)/(e.w*1.18+1.2),
+      (placed.d*1.5+1.4)/(e.d*1.5+1.4),1);
+    e.group.add(blob);
+  }
+  e.group.add(wrap);
+  wrap.traverse(function(o){
+    if(!o.isMesh)return;
+    o.userData.equipId=e.id;
+    o.castShadow=true;o.receiveShadow=true;
+    /* X-Ray already on: ghost the new primitive meshes now, with the same
+       _origMat restore contract setXray(false) uses. GLTFLoader primitives
+       are single-material meshes, so the shared ghost swap applies as-is. */
+    if(S.xray){
+      o.userData._origMat=o.material;
+      o.userData._origCast=o.castShadow;o.userData._origRecv=o.receiveShadow;
+      o.material=GHOST_MAT;o.castShadow=false;o.receiveShadow=false;
+      ghosted.push(o);
+    }
+  });
+  if(S.xray&&blob&&ghosted.indexOf(blob)<0){
+    /* blob already in ghosted from X-Ray entry keeps its _wasVisible=true;
+       overwriting it here would leave the shadow hidden after exit */
+    blob.userData._wasVisible=true;blob.visible=false;ghosted.push(blob);
+  }
+  if(S.xray)window.__xrayGhostCount=ghosted.filter(function(o){
+    return o.material===GHOST_MAT}).length;
+  e.w=placed.w;e.d=placed.d;e.h=placed.h;
+  e.anchorY=Math.min(placed.h+.45,10.2);
+  e.vinish={file:tgt.file||null,scale:tgt.scale,tiles:tiles};
+  if(S.selected===e.id)select(e.id,true,true); /* ring + inspect use new dims */
+}
+(function loadVinish(){
+  var sc=document.createElement('script');
+  sc.src='assets/GLTFLoader.js';
+  sc.onerror=function(){
+    window.__vinishPreview.failed.push('assets/GLTFLoader.js');
+    if(window.console)console.warn('Vinish preview: GLTFLoader failed, procedural yard kept');
+  };
+  sc.onload=function(){
+    if(!window.THREE||!THREE.GLTFLoader){sc.onerror();return}
+    var loader=new THREE.GLTFLoader();
+    VINISH.forEach(function(item){
+      loader.load(item.file,function(gltf){
+        var root=gltf.scene||gltf.scenes[0];
+        /* No environment map in this scene: cap metalness so galvanised and
+           aluminium parts do not render near black under directional light.
+           Done once on the shared materials, before cloning. X-Ray restore
+           returns these capped materials, which is the preview original. */
+        root.traverse(function(o){
+          if(o.isMesh&&o.material&&o.material.metalness!=null&&o.material.metalness>.35)
+            o.material.metalness=.35;
+        });
+        item.targets.forEach(function(tgt){
+          var e=byId[tgt.id];
+          if(e&&e.group)vinishSwap(e,root,{id:tgt.id,scale:tgt.scale,rotY:tgt.rotY,tiles:tgt.tiles,file:item.file});
+        });
+        window.__vinishPreview.loaded.push(item.file);
+        forceRender();
+      },undefined,function(err){
+        window.__vinishPreview.failed.push(item.file);
+        if(window.console)console.warn('Vinish preview: '+item.file+' failed, procedural kept',err);
+      });
+    });
+  };
+  document.head.appendChild(sc);
+})();
+
+
+/* precompile ghost + route programs at startup so X-Ray entry is instant */
+(function precompileXray(){
+  var warm=new THREE.Mesh(new THREE.BoxGeometry(.01,.01,.01),GHOST_MAT);
+  warm.position.set(0,-50,0);scene.add(warm);
+  var rv=routeGroup.visible;routeGroup.visible=true;
+  renderer.compile(scene,camera);
+  routeGroup.visible=rv;scene.remove(warm);
+})();
+var lastT=performance.now(),elapsed=0,frame=0;
+function loop(now){
+  requestAnimationFrame(loop);
+  var dt=Math.min(.05,(now-lastT)/1000);lastT=now;elapsed+=dt;frame++;
+  tickCamAnim();
+  if(S.mode==='orbit'){
+    /* no idle auto-orbit: it shrank framing and made labels chase */
+    var s=1-Math.pow(.0018,dt);
+    orb.theta=lerp(orb.theta,orbT.theta,s);
+    orb.phi=lerp(orb.phi,orbT.phi,s);
+    orb.radius=lerp(orb.radius,orbT.radius,s);
+    orb.target.lerp(orbT.target,s);
+    if(!S.cinematic){
+      camera.position.set(
+        orb.target.x+orb.radius*Math.sin(orb.phi)*Math.sin(orb.theta),
+        orb.target.y+orb.radius*Math.cos(orb.phi),
+        orb.target.z+orb.radius*Math.sin(orb.phi)*Math.cos(orb.theta));
+      camera.lookAt(orb.target);
+    }
+  }else if(!camAnim){
+    moveStep(dt);
+  }
+  /* route particles */
+  if(S.xray&&S.route){
+    var curve=routeCurves[S.route.id];
+    var speed=S.follow?.055:.028;
+    S.route.dots.forEach(function(d,i){
+      var t=(elapsed*speed+i/S.route.dots.length)%1;
+      d.position.copy(curve.getPointAt(t));
+      var sc=.75+.45*Math.sin(elapsed*6+i);
+      d.scale.setScalar(sc);
+    });
+    S.route.stopMeshes.forEach(function(m,i){
+      m.scale.setScalar(i===S.routeStop?1.35+.25*Math.sin(elapsed*5):.8);
+    });
+    if(S.follow&&$('route').classList.contains('open')&&!$('inspect').classList.contains('open')&&!camAnim){
+      S.followT=(S.followT||0)+dt;
+      if(S.followT>3.4){
+        S.followT=0;
+        if(S.routeStop>=S.route.stops.length-1){S.follow=false;renderRoute()}
+        else gotoStop(S.routeStop+1,true);
+      }
+    }
+  }
+  if(selRing.visible){
+    selRing.material.color.setHSL(.22,.85,.62+.14*Math.sin(elapsed*4));
+  }
+  /* tour timing: 6 chapters x 5s = 30s */
+  if(S.tour&&S.tour.playing&&!S.tour.quiz){
+    S.tour.t+=dt;
+    $('progress').style.width=((S.tour.i+S.tour.t/5)/TOUR.length*100)+'%';
+    if(S.tour.t>=5){
+      if(S.tour.i>=TOUR.length-1)tourQuiz();else tourGo(S.tour.i+1);
+    }
+  }
+  camera.updateMatrixWorld();
+  if(frame%18===0){updateMap();updateInview();
+    if(S.selected&&$('inspect').classList.contains('open')&&frame%90===0){
+      var lv=$('inspLive');
+      if(lv)lv.innerHTML=liveVals(byId[S.selected]).map(function(v){
+        return '<div class="cell"><div class="v">'+v[0]+'</div><div class="k">'+v[1]+'</div></div>'}).join('');
+    }
+  }
+  renderer.render(scene,camera);
+  updateChips(); /* same frame, after final camera matrices */
+  if(frame===2)$('loading').classList.add('done');
+}
+requestAnimationFrame(loop);
+/* loader hides on first frame in loop */
+/* debug/verification handle */
+window.VoltWorksWalk={equip:E,conns:CONNS,routes:ROUTES,state:S,
+  focus:focusEquip,select:select,setXray:setXray,openSld:openSld,stepInside:stepInside};
+}
+})();
+</script>
+</body>
+</html>

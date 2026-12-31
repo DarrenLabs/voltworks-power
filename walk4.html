@@ -1,0 +1,1766 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>VoltWorks Plant Walk 4 - professional 3D assets, topology first</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:Inter,system-ui,sans-serif;background:#0e141b;color:#eef2f5;overflow:hidden}
+#scene{position:fixed;inset:0}canvas{display:block}
+.bar{position:fixed;top:14px;left:16px;right:16px;display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start;pointer-events:none;z-index:5;min-width:0}
+.title{flex:0 1 320px;min-width:0;background:rgba(10,16,22,.78);border:1px solid #ffffff22;border-radius:14px;padding:10px 14px;pointer-events:auto}
+.title b{font-size:18px}.title span{display:block;font-size:12px;color:#b9c6d2;margin-top:2px}
+.search{flex:1 1 260px;min-width:min(260px,100%);max-width:520px;margin:0 auto;pointer-events:auto;position:relative}
+.search input{width:100%;padding:12px 16px;border-radius:999px;border:1px solid #ffffff33;background:rgba(10,16,22,.85);color:#fff;font-size:15px;outline:none}
+#results{position:absolute;top:50px;left:0;right:0;background:#101922;border:1px solid #ffffff22;border-radius:14px;overflow:hidden;display:none}
+#results button{display:flex;justify-content:space-between;width:100%;padding:10px 14px;background:none;border:0;color:#fff;cursor:pointer;text-align:left}
+#results button:hover{background:#1d2a38}#results small{color:#9fb2c3}
+.actions{display:flex;flex:0 1 auto;min-width:0;gap:8px;pointer-events:auto}
+.actions button,.panel button,.route button{background:#f5a623;color:#161006;border:0;border-radius:999px;padding:11px 16px;font-weight:700;cursor:pointer}
+.actions button{background:rgba(10,16,22,.85);color:#fff;border:1px solid #ffffff33}
+.actions button.ghost{background:rgba(10,16,22,.85);color:#fff;border:1px solid #ffffff33}
+#tags{position:fixed;inset:0;pointer-events:none;z-index:3}
+.tag{position:absolute;transform:translate(-50%,-100%);background:rgba(8,13,18,.82);border:1px solid #ffffff44;color:#fff;border-radius:999px;padding:3px 9px;font-size:12px;font-weight:700;letter-spacing:.04em;pointer-events:auto;cursor:pointer;white-space:nowrap}
+.tag.sel{background:#00d5ff;color:#04222b;box-shadow:0 0 0 2px #00e5ff88}.tag::after{content:'';position:absolute;left:50%;top:100%;width:2px;height:9px;background:#ffffff88;transform:translateX(-50%)}
+.panel{position:fixed;right:16px;top:84px;width:440px;max-height:calc(100vh - 110px);overflow-y:auto;max-width:calc(100vw - 32px);background:rgba(10,16,22,.92);border:1px solid #ffffff26;border-radius:18px;padding:16px;z-index:6;display:none}
+.panel h2{margin:0 0 4px;font-size:22px}.panel .sub{color:#b9c6d2;font-size:13px}
+.panel dl{display:grid;grid-template-columns:92px 1fr;gap:6px 10px;font-size:13px;margin:14px 0}
+.panel dt{color:#93a7ba}.panel dd{margin:0}
+#mini{background:#f7f3e8;border-radius:12px;width:100%;height:auto;max-height:350px;display:block}
+.panel .row{display:flex;gap:8px;margin-top:12px}.panel .row button{flex:1}
+.route{position:fixed;left:16px;bottom:16px;z-index:6;background:rgba(10,16,22,.92);border:1px solid #ffffff26;border-radius:16px;padding:12px 14px;display:none;max-width:420px}
+.route b{color:#ffb84d}.route p{margin:6px 0 10px;font-size:13px;color:#c7d3df}
+.hint{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:rgba(10,16,22,.75);padding:8px 14px;border-radius:999px;font-size:12px;color:#c7d3df;z-index:4}
+#sldWrap{position:fixed;inset:0;background:rgba(5,9,13,.88);z-index:10;display:none;padding:22px}
+.sldCard{background:#f7f3e8;color:#17202a;border-radius:18px;height:100%;display:flex;flex-direction:column;overflow:hidden}
+.sldHead{display:flex;align-items:center;gap:10px;padding:14px 18px;border-bottom:1px solid #d8d0bd}
+.sldHead h2{margin:0;font-size:19px;flex:1}.sldHead button{border:1px solid #b9b09a;background:#fff;border-radius:999px;padding:8px 14px;cursor:pointer;font-weight:700}
+.sldHead button.on{background:#17202a;color:#fff}
+#sldScroll{overflow:hidden;flex:1;padding:12px;min-height:0}#sldSvg{width:100%;height:100%;display:block}
+.sym{cursor:pointer}.sym:hover{opacity:.75}
+
+.actions{flex-wrap:wrap;justify-content:flex-end;max-width:100%}.actions button{white-space:nowrap;padding:10px 13px}@media(max-width:1500px){.actions{order:3;flex-basis:100%}}@media(max-width:1100px){.search{order:3;flex-basis:100%;max-width:none;margin:0}.actions{order:2;flex-basis:auto}}
+.actions button.on{background:#fff;color:#161006;outline:3px solid #ffffff88;outline-offset:1px}
+#btnWalk.on{background:#35c759;color:#07150b}#btnFly.on{background:#2f9bff;color:#04182b}#btnTour.on{background:#b388ff;color:#1d0b38}#btnXray.on{background:#ff7a1a;color:#2a1200}#btnStep.on{background:#ffd60a;color:#241b00}
+#inview{position:fixed;left:16px;top:96px;z-index:5;background:rgba(10,16,22,.82);border:1px solid #ffffff26;border-radius:14px;padding:10px 14px;max-width:280px}
+#inview b{font-size:14px}#inview span{display:block;font-size:12px;color:#b9c6d2;margin-top:2px}
+#sitemapWrap{position:fixed;left:16px;top:196px;z-index:6;background:rgba(10,16,22,.88);border:1px solid #ffffff26;border-radius:14px;padding:8px;width:184px}
+#sitemapWrap .legend{display:flex;gap:8px;flex-wrap:wrap;font-size:10px;color:#c7d3df;margin-top:5px;line-height:1.3}
+#sitemapWrap .legend i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:3px;vertical-align:-1px}
+#modeToast{position:fixed;top:92px;left:50%;transform:translateX(-50%);z-index:9;background:#123a5c;border:1px solid #7fb2d9;color:#fff;border-radius:999px;padding:9px 16px;font-weight:800;display:none;box-shadow:0 8px 28px #0008}
+#sitemapWrap b{display:block;font-size:11px;letter-spacing:.08em;color:#b9c6d2;margin:0 0 4px 2px}
+#sitemap{display:block;cursor:pointer;border-radius:8px}
+#tourCard{position:fixed;left:50%;transform:translateX(-50%);bottom:64px;z-index:9;width:min(560px,calc(100vw - 32px));background:rgba(10,16,22,.94);border:1px solid #ffffff2e;border-radius:18px;padding:16px;display:none}
+#tourCard h3{margin:0 0 6px;font-size:19px}#tourCard p{margin:0 0 10px;font-size:14px;color:#c7d3df;line-height:1.45}
+#tourBar{height:6px;background:#ffffff22;border-radius:99px;overflow:hidden;margin-bottom:12px}
+#tourFill{height:100%;background:#f5a623;width:0%}
+#tourCard .row{display:flex;gap:8px;flex-wrap:wrap}
+#tourCard button{background:#f5a623;color:#161006;border:0;border-radius:999px;padding:9px 15px;font-weight:700;cursor:pointer}
+#tourCard button.ghost{background:transparent;color:#fff;border:1px solid #ffffff44}
+#tourCard .quiz button{display:block;width:100%;text-align:left;margin:6px 0;background:#1d2a38;color:#fff}
+#tourCard .quiz button.right{background:#2e7d32}#tourCard .quiz button.wrong{background:#8e2f26}
+#joy{position:fixed;left:24px;bottom:110px;width:118px;height:118px;border-radius:50%;background:rgba(10,16,22,.55);border:1px solid #ffffff44;z-index:8;display:none;touch-action:none}
+#joyKnob{position:absolute;left:50%;top:50%;width:48px;height:48px;border-radius:50%;background:rgba(245,166,35,.9);transform:translate(-50%,-50%)}
+@media(pointer:coarse){body.fp #joy{display:block}}
+body.hideui .bar,body.hideui .hint,body.hideui #inview,body.hideui #sitemapWrap,body.hideui #tourCard,body.hideui .route,body.hideui .panel,body.hideui #tags{opacity:0;pointer-events:none}
+.panel .live{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}
+.panel .live div{background:#16222f;border:1px solid #ffffff1c;border-radius:12px;padding:9px 11px}
+.panel .live b{display:block;font-size:17px;color:#ffb84d}.panel .live span{font-size:11px;color:#93a7ba;letter-spacing:.05em}
+.panel .links button{flex:1 1 30%;background:#1d2a38;color:#fff}
+@media(max-width:760px){#sitemapWrap{left:10px;top:158px;width:118px;padding:5px}#sitemap{width:106px;height:auto}#sitemapWrap .legend{display:none}#inview{top:96px;bottom:auto;max-width:210px}.actions{max-width:100%;justify-content:flex-start}.actions button{padding:9px 11px}}
+@media(max-width:760px){.title span{display:none}.panel{top:auto;bottom:64px}.hint{display:none}}
+</style></head><body>
+<div id="scene"></div><div id="tags"></div>
+<div class="bar">
+ <div class="title"><b>VoltWorks Plant Walk 4</b><span>One graph drives 3D, SLD, search, X-Ray, Walk, Fly and Tour. Equipment models: Vinish, CC BY 4.0.</span></div>
+ <div class="search"><input id="q" placeholder="Search equipment, try T1" autocomplete="off"><div id="results"></div></div>
+ <div class="actions"><button class="ghost" id="btnWalk">Walk</button><button class="ghost" id="btnFly">Fly</button><button class="ghost" id="btnStep">Step Inside</button><button class="ghost" id="btnTour">Tour</button><button class="ghost" id="btnSld">SLD</button><button class="ghost" id="btnXray">X-Ray T1 route</button><button class="ghost" id="btnHome">Home</button></div>
+</div>
+<aside class="panel" id="panel"></aside>
+<div class="route" id="route"></div>
+<div id="credits" style="position:fixed;right:16px;bottom:16px;z-index:4;background:rgba(10,16,22,.75);padding:7px 12px;border-radius:999px;font-size:11px;color:#c7d3df">3D models: <a href="https://vinish.dev/free-3d-models/power-lines-and-substations" style="color:#ffb84d">Vinish</a> CC BY 4.0, scaled and placed. Other plant: original procedural CAD models.</div>
+<div class="hint" id="hint">Drag to orbit. Scroll to zoom. Click a tag or equipment. Keys: / search, F fly/walk, M drawing, X x-ray, H home, C hide UI.</div>
+
+<div id="inview"><b>Substation overview</b><span>66 kV infeeds to 11 kV distribution. Equipment in view: 39 of 39.</span></div>
+<div id="sitemapWrap"><b>SITE MAP</b><canvas id="sitemap" width="168" height="200"></canvas><div class="legend"><span><i style="background:#f5a623"></i>Selected</span><span><i style="background:#7fb2d9"></i>Busbar</span><span><i style="background:#fff"></i>Camera + cone</span></div></div>
+<div id="modeToast" role="status"></div>
+<section id="tourCard"></section>
+<div id="joy"><div id="joyKnob"></div></div>
+<div id="sldWrap"><div class="sldCard">
+ <div class="sldHead"><h2 id="sldTitle">Single line diagram</h2>
+ <button data-sheet="E101" class="sheetBtn on">E101 66 kV</button><button data-sheet="E102" class="sheetBtn">E102 11 kV</button>
+ <button id="sldClose">Close</button></div>
+ <div id="sldScroll"></div>
+</div></div>
+
+<script type="application/json" id="graphData">
+{"nodes":[
+{"id":"GANTRY","tag":"GANTRY","type":"gantry","sheet":"E101","col":0,"row":0,"pos":[-30,-30],"rating":"Structural, galvanised steel","state":"Structural","term":{"a":[-30,13,-30]}},
+{"id":"GRID1","tag":"GRID 1","type":"grid","sheet":"E101","col":1,"row":0,"pos":[-22,-30],"rating":"66 kV source, 820 MVA fault level","state":"Energised","term":{"a":[-22,10.21,-30.39],"b":[-22,10.21,-30.39]}},
+{"id":"GRID2","tag":"GRID 2","type":"grid","sheet":"E101","col":7,"row":0,"pos":[22,-30],"rating":"66 kV source, 820 MVA fault level","state":"Energised","term":{"a":[22,10.21,-30.39],"b":[22,10.21,-30.39]}},
+{"id":"ISO1","tag":"ISO1","type":"isolator","sheet":"E101","col":1,"row":1,"pos":[-22,-19],"rating":"66 kV, 1250 A, centre break","state":"Closed","term":{"a":[-22,4.68,-19.64],"b":[-22,4.68,-18.43]}},
+{"id":"ISO2","tag":"ISO2","type":"isolator","sheet":"E101","col":7,"row":1,"pos":[22,-19],"rating":"66 kV, 1250 A, centre break","state":"Closed","term":{"a":[22,4.68,-19.64],"b":[22,4.68,-18.43]}},
+{"id":"ES1","tag":"ES1","type":"earthswitch","sheet":"E101","col":0,"row":1,"pos":[-30,-11],"rating":"66 kV earth switch","state":"Open","term":{"a":[-28,4.05,-11],"b":[-30,0.35,-11]}},
+{"id":"BRK1","tag":"BRK1","type":"breaker","sheet":"E101","col":1,"row":2,"pos":[-22,-11],"rating":"66 kV SF6, 1250 A, 31.5 kA","state":"Closed","term":{"a":[-22,6.09,-12.6],"b":[-22,6.09,-9.4]}},
+{"id":"BRK2","tag":"BRK2","type":"breaker","sheet":"E101","col":7,"row":2,"pos":[22,-11],"rating":"66 kV SF6, 1250 A, 31.5 kA","state":"Closed","term":{"a":[22,6.09,-12.6],"b":[22,6.09,-9.4]}},
+{"id":"CT1","tag":"CT1","type":"ct","sheet":"E101","col":1,"row":3,"pos":[-22,-4],"rating":"CT 600/5 A, 5P20","state":"Energised","term":{"a":[-22,4.35,-4.85],"b":[-22,4.35,-3.15]}},
+{"id":"CT2","tag":"CT2","type":"ct","sheet":"E101","col":7,"row":3,"pos":[22,-4],"rating":"CT 600/5 A, 5P20","state":"Energised","term":{"a":[22,4.35,-4.85],"b":[22,4.35,-3.15]}},
+{"id":"SEL1A","tag":"SEL1-A","type":"isolator","sheet":"E101","col":1,"row":4,"pos":[-22,3],"rating":"Bus A selector, 1250 A","state":"Closed to Bus A","term":{"a":[-22,4.68,2.36],"b":[-22,4.68,3.57]}},
+{"id":"SEL2B","tag":"SEL2-B","type":"isolator","sheet":"E101","col":7,"row":4,"pos":[22,3],"rating":"Bus B selector, 1250 A","state":"Closed to Bus B","term":{"a":[22,4.68,2.36],"b":[22,4.68,3.57]}},
+{"id":"BUSA","tag":"BUS A","type":"bus","sheet":"E101","col":1,"row":5,"span":[1, 2, 3, 4, 5, 6, 7],"pos":[0,9],"rating":"66 kV busbar, 1250 A","state":"Energised","term":{"a":[-22,6.55,9],"b":[0,6.55,9],"c":[-14,6.55,9],"d":[-22,6.55,9]}},
+{"id":"BUSB","tag":"BUS B","type":"bus","sheet":"E101","col":1,"row":7,"span":[1, 2, 3, 4, 5, 6, 7],"pos":[0,15],"rating":"66 kV busbar, 1250 A","state":"Energised","term":{"a":[22,6.55,15],"b":[0,6.55,15],"c":[14,6.55,15],"d":[22,6.55,15]}},
+{"id":"BC","tag":"BC","type":"breaker","sheet":"E101","col":4,"row":6,"pos":[0,12],"rating":"Bus coupler, 1250 A","state":"Closed","term":{"a":[0,6.09,10.4],"b":[0,6.09,13.6]}},
+{"id":"VT1","tag":"VT1","type":"vt","sheet":"E101","col":3,"row":8,"pos":[-14,20],"rating":"VT 66 kV / 110 V, Bus A","state":"Energised","term":{"a":[-14,5.72,20],"b":[-14,0.35,20]}},
+{"id":"ARR1","tag":"ARR1","type":"arrester","sheet":"E101","col":5,"row":8,"pos":[14,20],"rating":"Surge arrester 60 kV, Bus B","state":"Energised","term":{"a":[14,4.7,20],"b":[14,0.35,20]}},
+{"id":"SELT1","tag":"SELT1-A","type":"isolator","sheet":"E101","col":2,"row":8,"pos":[-22,21],"rating":"T1 Bus A selector","state":"Closed to Bus A","term":{"a":[-22,4.68,20.36],"b":[-22,4.68,21.57]}},
+{"id":"SELT2","tag":"SELT2-B","type":"isolator","sheet":"E101","col":6,"row":8,"pos":[22,21],"rating":"T2 Bus B selector","state":"Closed to Bus B","term":{"a":[22,4.68,20.36],"b":[22,4.68,21.57]}},
+{"id":"TXB1","tag":"TXB1","type":"breaker","sheet":"E101","col":2,"row":9,"pos":[-22,27],"rating":"T1 HV breaker, 630 A, 87T and 51","state":"Closed","term":{"a":[-22,6.09,25.4],"b":[-22,6.09,28.6]}},
+{"id":"TXB2","tag":"TXB2","type":"breaker","sheet":"E101","col":6,"row":9,"pos":[22,27],"rating":"T2 HV breaker, 630 A, 87T and 51","state":"Closed","term":{"a":[22,6.09,25.4],"b":[22,6.09,28.6]}},
+{"id":"T1","tag":"T1","type":"transformer","sheet":"E102","col":2,"row":0,"pos":[-22,36],"rating":"7.5 MVA, 66/11 kV, Dyn11, uk 7.5 percent, HV 66 A, LV 394 A","state":"Energised, 62 percent load","term":{"hv":[-22,7.08,36.43],"lv":[-22,6.2,37.35],"n":[-23.93,5.92,34.94]}},
+{"id":"T2","tag":"T2","type":"transformer","sheet":"E102","col":6,"row":0,"pos":[22,36],"rating":"7.5 MVA, 66/11 kV, Dyn11, uk 7.5 percent","state":"Energised, 58 percent load","term":{"hv":[22,7.08,36.43],"lv":[22,6.2,37.35],"n":[20.07,5.92,34.94]}},
+{"id":"NGR1","tag":"NGR1","type":"ngr","sheet":"E102","col":0,"row":1,"pos":[-31,42],"rating":"Neutral earthing resistor, 200 A, 31.7 ohm","state":"In service","term":{"a":[-31,2.4,42],"b":[-31,0.4,42]}},
+{"id":"NGR2","tag":"NGR2","type":"ngr","sheet":"E102","col":8,"row":1,"pos":[31,42],"rating":"Neutral earthing resistor, 200 A, 31.7 ohm","state":"In service","term":{"a":[31,2.4,42],"b":[31,0.4,42]}},
+{"id":"INC1","tag":"INC1","type":"breaker","sheet":"E102","col":2,"row":1,"pos":[-22,45],"rating":"11 kV incomer, 630 A","state":"Closed","term":{"a":[-22,4.04,44.13],"b":[-22,4.04,45.87]}},
+{"id":"INC2","tag":"INC2","type":"breaker","sheet":"E102","col":6,"row":1,"pos":[22,45],"rating":"11 kV incomer, 630 A","state":"Closed","term":{"a":[22,4.04,44.13],"b":[22,4.04,45.87]}},
+{"id":"LVBUSA","tag":"LV BUS A","type":"bus","sheet":"E102","col":1,"row":2,"span":[1, 2, 3, 4, 5, 6, 7],"pos":[0,50],"rating":"11 kV busbar section A, 1250 A","state":"Energised","term":{"a":[-22,4.55,50],"b":[-6,4.55,50],"c":[0,4.55,50],"d":[-28,4.55,50]}},
+{"id":"LVBUSB","tag":"LV BUS B","type":"bus","sheet":"E102","col":1,"row":4,"span":[1, 2, 3, 4, 5, 6, 7],"pos":[0,54],"rating":"11 kV busbar section B, 1250 A","state":"Energised","term":{"a":[22,4.55,54],"b":[26,4.55,54],"c":[0,4.55,54],"d":[12,4.55,54]}},
+{"id":"LVC","tag":"LV COUPLER","type":"breaker","sheet":"E102","col":4,"row":3,"pos":[0,52],"rating":"11 kV bus coupler","state":"Open, normally open","term":{"a":[0,4.41,51.05],"b":[0,4.41,52.95]}},
+{"id":"CAPB","tag":"CAP BRK","type":"breaker","sheet":"E102","col":1,"row":5,"pos":[-28,59],"rating":"Capacitor breaker, 400 A","state":"Closed","term":{"a":[-28,3.68,57.9],"b":[-28,3.68,60.1]}},
+{"id":"CAP","tag":"CAP","type":"capacitor","sheet":"E102","col":1,"row":6,"pos":[-28,65],"rating":"Steps 1 to 3 in, 3 x 400 kvar, 7 percent reactor","state":"Steps 1 to 3 in service","term":{"a":[-28,4.55,65]}},
+{"id":"MOTB","tag":"MOT BRK","type":"breaker","sheet":"E102","col":3,"row":5,"pos":[-6,59],"rating":"Motor feeder breaker, 200 A","state":"Closed","term":{"a":[-6,3.55,58.23],"b":[-6,3.55,59.77]}},
+{"id":"MOTOR","tag":"MOTOR","type":"motor","sheet":"E102","col":3,"row":6,"pos":[-6,65],"rating":"1.8 MW motor load","state":"Running","term":{"a":[-6,2.6,63.8]}},
+{"id":"LDB","tag":"LOAD BRK","type":"breaker","sheet":"E102","col":5,"row":5,"pos":[12,59],"rating":"Load feeder breaker, 400 A","state":"Closed","term":{"a":[12,3.55,58.23],"b":[12,3.55,59.77]}},
+{"id":"LOAD","tag":"LOAD","type":"load","sheet":"E102","col":5,"row":6,"pos":[12,65],"rating":"Plant load 2.4 MW","state":"Energised","term":{"a":[12,4.64,64.2]}},
+{"id":"AUXB","tag":"AUX BRK","type":"breaker","sheet":"E102","col":7,"row":5,"pos":[26,59],"rating":"Auxiliary feeder breaker, 100 A","state":"Closed","term":{"a":[26,3.55,58.23],"b":[26,3.55,59.77]}},
+{"id":"AUXTX","tag":"AUXTX","type":"auxtx","sheet":"E102","col":7,"row":6,"pos":[26,65],"rating":"100 kVA, 11 kV / 415 V, Dyn11","state":"Energised","term":{"a":[26,4.4,64.3],"b":[26,3.2,66.4]}},
+{"id":"BOARD","tag":"415V BOARD","type":"board","sheet":"E102","col":7,"row":7,"pos":[26,71],"rating":"415 V board, 160 A incomer MCCB","state":"Energised","term":{"a":[26,4.64,70.2]}}
+],
+"edges":[
+{"id":"e01","from":"GRID1","fromTerm":"b","to":"ISO1","toTerm":"a","kind":"power"},
+{"id":"e02","from":"ISO1","fromTerm":"b","to":"BRK1","toTerm":"a","kind":"power"},
+{"id":"e03","from":"BRK1","fromTerm":"b","to":"CT1","toTerm":"a","kind":"power"},
+{"id":"e04","from":"CT1","fromTerm":"b","to":"SEL1A","toTerm":"a","kind":"power"},
+{"id":"e05","from":"SEL1A","fromTerm":"b","to":"BUSA","toTerm":"a","kind":"power"},
+{"id":"e06","from":"GRID2","fromTerm":"b","to":"ISO2","toTerm":"a","kind":"power"},
+{"id":"e07","from":"ISO2","fromTerm":"b","to":"BRK2","toTerm":"a","kind":"power"},
+{"id":"e08","from":"BRK2","fromTerm":"b","to":"CT2","toTerm":"a","kind":"power"},
+{"id":"e09","from":"CT2","fromTerm":"b","to":"SEL2B","toTerm":"a","kind":"power"},
+{"id":"e10","from":"SEL2B","fromTerm":"b","to":"BUSB","toTerm":"a","kind":"power"},
+{"id":"e11","from":"BUSA","fromTerm":"b","to":"BC","toTerm":"a","kind":"power"},
+{"id":"e12","from":"BC","fromTerm":"b","to":"BUSB","toTerm":"b","kind":"power"},
+{"id":"e13","from":"BUSA","fromTerm":"c","to":"VT1","toTerm":"a","kind":"power"},
+{"id":"e14","from":"BUSB","fromTerm":"c","to":"ARR1","toTerm":"a","kind":"power"},
+{"id":"e15","from":"BUSA","fromTerm":"d","to":"SELT1","toTerm":"a","kind":"power"},
+{"id":"e16","from":"SELT1","fromTerm":"b","to":"TXB1","toTerm":"a","kind":"power"},
+{"id":"e17","from":"TXB1","fromTerm":"b","to":"T1","toTerm":"hv","kind":"power"},
+{"id":"e18","from":"BUSB","fromTerm":"d","to":"SELT2","toTerm":"a","kind":"power"},
+{"id":"e19","from":"SELT2","fromTerm":"b","to":"TXB2","toTerm":"a","kind":"power"},
+{"id":"e20","from":"TXB2","fromTerm":"b","to":"T2","toTerm":"hv","kind":"power"},
+{"id":"e21","from":"T1","fromTerm":"lv","to":"INC1","toTerm":"a","kind":"power"},
+{"id":"e22","from":"INC1","fromTerm":"b","to":"LVBUSA","toTerm":"a","kind":"power"},
+{"id":"e23","from":"T2","fromTerm":"lv","to":"INC2","toTerm":"a","kind":"power"},
+{"id":"e24","from":"INC2","fromTerm":"b","to":"LVBUSB","toTerm":"a","kind":"power"},
+{"id":"e25","from":"LVBUSA","fromTerm":"c","to":"LVC","toTerm":"a","kind":"power"},
+{"id":"e26","from":"LVC","fromTerm":"b","to":"LVBUSB","toTerm":"c","kind":"power"},
+{"id":"e27","from":"LVBUSA","fromTerm":"d","to":"CAPB","toTerm":"a","kind":"power"},
+{"id":"e28","from":"CAPB","fromTerm":"b","to":"CAP","toTerm":"a","kind":"power"},
+{"id":"e29","from":"LVBUSA","fromTerm":"b","to":"MOTB","toTerm":"a","kind":"power"},
+{"id":"e30","from":"MOTB","fromTerm":"b","to":"MOTOR","toTerm":"a","kind":"power"},
+{"id":"e31","from":"LVBUSB","fromTerm":"d","to":"LDB","toTerm":"a","kind":"power"},
+{"id":"e32","from":"LDB","fromTerm":"b","to":"LOAD","toTerm":"a","kind":"power"},
+{"id":"e33","from":"LVBUSB","fromTerm":"b","to":"AUXB","toTerm":"a","kind":"power"},
+{"id":"e34","from":"AUXB","fromTerm":"b","to":"AUXTX","toTerm":"a","kind":"power"},
+{"id":"e35","from":"AUXTX","fromTerm":"b","to":"BOARD","toTerm":"a","kind":"power"},
+{"id":"e36","from":"T1","fromTerm":"n","to":"NGR1","toTerm":"a","kind":"earth"},
+{"id":"e37","from":"T2","fromTerm":"n","to":"NGR2","toTerm":"a","kind":"earth"},
+{"id":"e38","from":"ISO1","fromTerm":"a","to":"ES1","toTerm":"a","kind":"earth"},
+{"id":"e39","from":"GANTRY","fromTerm":"a","to":"GRID1","toTerm":"a","kind":"structural"}
+],
+"routeT1":["GRID1","ISO1","BRK1","CT1","SEL1A","BUSA","SELT1","TXB1","T1","INC1","LVBUSA","CAPB","CAP"]}
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+"use strict";
+/* Module 1: graph, single source of truth */
+const G=JSON.parse(document.getElementById("graphData").textContent);
+const N={};G.nodes.forEach(n=>N[n.id]=n);
+function validateGraph(){
+ const errs=[],cells=new Set();
+ G.nodes.forEach(n=>{const cols=n.span||[n.col];cols.forEach(c=>{const k=n.sheet+":"+c+","+n.row;if(cells.has(k))errs.push("cell clash "+k);cells.add(k);});
+  if(n.col<0||n.col>8||n.row<0||n.row>9)errs.push("bounds "+n.id);
+  (n.span||[]).forEach(c=>{if(c<0||c>8)errs.push("span bounds "+n.id);});});
+ G.edges.forEach(e=>{[["from","fromTerm"],["to","toTerm"]].forEach(([a,t])=>{if(!N[e[a]])errs.push("missing node "+e[a]);else if(!N[e[a]].term[e[t]])errs.push("missing terminal "+e.id+" "+e[t]);});});
+ for(let i=0;i<G.routeT1.length-1;i++){const a=G.routeT1[i],b=G.routeT1[i+1];
+  if(!G.edges.some(e=>(e.from===a&&e.to===b)||(e.from===b&&e.to===a)))errs.push("route gap "+a+" to "+b);}
+ console.log("[walk2 graph]",errs.length?errs:"OK "+G.nodes.length+" nodes "+G.edges.length+" edges");
+ return errs;
+}
+function auditLayout(){
+ const issues=[];
+ ["E101","E102"].forEach(sheet=>{
+  const boxes=G.nodes.filter(n=>n.sheet===sheet).map(n=>({id:n.id,...labelBox(n)}));
+  for(let i=0;i<boxes.length;i++)for(let j=i+1;j<boxes.length;j++){
+   const a=boxes[i],b=boxes[j];
+   if(a.x<b.x+b.w&&b.x<a.x+a.w&&a.y<b.y+b.h&&b.y<a.y+a.h)issues.push("label overlap "+a.id+"/"+b.id);}
+  const segs=[];
+  G.edges.filter(e=>N[e.from].sheet===sheet&&N[e.to].sheet===sheet).forEach(e=>{
+   const pts=edgePoints(e);for(let i=0;i<pts.length-1;i++)segs.push({e:e.id,a:pts[i],b:pts[i+1]});});
+  let crossings=crossingBreaks(sheet).length,junctions=junctionPoints(sheet).length;
+  console.log("[walk2 layout]",sheet,"crossings with breaks",crossings,"junction dots",junctions);
+ });
+ console.log("[walk2 labels]",issues.length?issues:"OK no label overlaps");
+ return issues;
+}
+validateGraph();
+const edgesOf=id=>G.edges.filter(e=>e.from===id||e.to===id);
+const other=(e,id)=>e.from===id?e.to:e.from;
+
+/* Module 2: deterministic SLD layout, reserved grid cells */
+const CW=150,CH=104,PAD=70;
+const cellXY=n=>[PAD+n.col*CW+CW/2,PAD+n.row*CH+CH/2];
+function sheetSize(sheet){const ns=G.nodes.filter(n=>n.sheet===sheet);
+ return[PAD*2+(Math.max(...ns.map(n=>Math.max(...(n.span||[n.col]))))+1)*CW,
+        PAD*2+(Math.max(...ns.map(n=>n.row))+1)*CH+40];}
+function edgePoints(e){
+ const a=N[e.from],b=N[e.to];let[x1,y1]=cellXY(a),[x2,y2]=cellXY(b);
+ if(a.type==="bus"){x1=PAD+b.col*CW+CW/2;y1=PAD+a.row*CH+CH/2;}
+ if(b.type==="bus"){x2=PAD+a.col*CW+CW/2;y2=PAD+b.row*CH+CH/2;}
+ if(e.id==="e38")return[[x1,y1],[x2,y2]]; /* ES1 straight to ISO1 node */
+ if(x1===x2||y1===y2)return[[x1,y1],[x2,y2]];
+ const my=(y1+y2)/2;
+ return[[x1,y1],[x1,my],[x2,my],[x2,y2]];
+}
+function edgePath(e){return edgePoints(e).map((p,i)=>(i?"L":"M")+p[0]+" "+p[1]).join(" ");}
+function segCross(s1,s2){
+ const[a,b]=[s1.a,s1.b],[c,d]=[s2.a,s2.b];
+ const v1=a[0]===b[0],v2=c[0]===d[0];
+ if(v1===v2)return null;
+ const v=v1?s1:s2,h=v1?s2:s1;
+ const x=v.a[0],y=h.a[1];
+ if(x<Math.min(h.a[0],h.b[0])||x>Math.max(h.a[0],h.b[0]))return null;
+ if(y<Math.min(v.a[1],v.b[1])||y>Math.max(v.a[1],v.b[1]))return null;
+ const atEnd=(p,q)=>p[0]===q[0]&&p[1]===q[1];
+ if(atEnd([x,y],v.a)||atEnd([x,y],v.b)||atEnd([x,y],h.a)||atEnd([x,y],h.b))return null;
+ return[x,y];
+}
+function junctionPoints(sheet){
+ const pts=[];
+ G.edges.filter(e=>N[e.from].sheet===sheet&&N[e.to].sheet===sheet).forEach(e=>{
+  [N[e.from],N[e.to]].forEach((n,i)=>{
+   const other=i?N[e.from]:N[e.to];
+   if(n.type==="bus"){const x=PAD+other.col*CW+CW/2,y=PAD+n.row*CH+CH/2;
+    if(!pts.some(p=>p[0]===x&&p[1]===y))pts.push([x,y]);}});});
+ return pts;
+}
+function isJunction(p,sheet){return junctionPoints(sheet).some(q=>q[0]===p[0]&&q[1]===p[1]);}
+function crossingBreaks(sheet){
+ const segs=[],out=[];
+ G.edges.filter(e=>N[e.from].sheet===sheet&&N[e.to].sheet===sheet).forEach(e=>{
+  const pts=edgePoints(e);for(let i=0;i<pts.length-1;i++)segs.push({e:e.id,a:pts[i],b:pts[i+1]});});
+ /* busbar symbol lines count for crossings too: feeder crossing a bus it does not tee into gets a break */
+ G.nodes.filter(n=>n.sheet===sheet&&n.type==="bus").forEach(n=>{
+  const y=PAD+n.row*CH+CH/2;
+  segs.push({e:"bus:"+n.id,a:[PAD+Math.min(...n.span)*CW+18,y],b:[PAD+(Math.max(...n.span)+1)*CW-18,y]});});
+ for(let i=0;i<segs.length;i++)for(let j=i+1;j<segs.length;j++){
+  if(segs[i].e===segs[j].e)continue;
+  const p=segCross(segs[i],segs[j]);
+  if(p&&!isJunction(p,sheet)&&!out.some(q=>q[0]===p[0]&&q[1]===p[1]))out.push(p);}
+ return out;
+}
+function labelBox(n){
+ const[x,y]=cellXY(n),w=Math.max(44,n.tag.length*10+8),h=20;
+ if(n.type==="bus")return{x:PAD+Math.min(...n.span)*CW+16,y:y-34,w,h};
+ if(n.type==="transformer"||n.type==="auxtx")return{x:x+34,y:y-12,w,h};
+ if(n.col===0)return{x:x-w/2,y:y+46,w,h};
+ if(n.col>=7)return{x:x-34-w,y:y-10,w,h};
+ return{x:x+24,y:y-10,w,h};
+}
+function symbol(n,sel,busRange,fs){fs=fs||1;
+ const[x,y]=cellXY(n),c=sel?"#d97706":"#17202a",f=sel?"#f5a623":"#fff";
+ const closed=/^Closed/.test(n.state);
+ let s="";
+ const line=(x1,y1,x2,y2,w)=>`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${c}" stroke-width="${w||2.4}"/>`;
+ if(n.type==="bus"){const x1=busRange?busRange[0]:PAD+Math.min(...n.span)*CW+18,x2=busRange?busRange[1]:PAD+(Math.max(...n.span)+1)*CW-18;
+  s=`<line x1="${x1}" y1="${y}" x2="${x2}" y2="${y}" stroke="${c}" stroke-width="7" stroke-linecap="round"/>`;}
+ else if(n.type==="breaker")s=line(x,y-34,x,y-13)+`<rect x="${x-13}" y="${y-13}" width="26" height="26" fill="${closed?c:f}" stroke="${c}" stroke-width="2.4"/>`+line(x,y+13,x,y+34)+(closed?"":line(x,y-13,x+20,y-30));
+ else if(n.type==="isolator"||n.type==="earthswitch")s=line(x,y-38,x,y-18)+line(x,y+18,x,y+38)+line(x-10,y-18,x+10,y-18,3)+line(x-10,y+18,x+10,y+18,3)+`<circle cx="${x}" cy="${y+18}" r="4.5" fill="${c}"/><circle cx="${x}" cy="${y-18}" r="3.5" fill="${f}" stroke="${c}" stroke-width="2"/>`+(closed?line(x,y+18,x,y-18,4.2):line(x,y+18,x+27,y-10,4.2))+(n.type==="earthswitch"?earth(x,y+46,c):"");
+ else if(n.type==="ct")s=line(x,y-34,x,y+34)+`<circle cx="${x}" cy="${y}" r="15" fill="${f}" stroke="${c}" stroke-width="2.6"/>`;
+ else if(n.type==="vt")s=line(x,y-34,x,y-16)+`<circle cx="${x}" cy="${y}" r="16" fill="${f}" stroke="${c}" stroke-width="2.6"/><text x="${x}" y="${y+6}" text-anchor="middle" font-size="17" font-weight="700" fill="${c}">V</text>`+earth(x,y+22,c);
+ else if(n.type==="arrester")s=line(x,y-34,x,y-14)+`<path d="M${x} ${y-16} L${x-14} ${y+12} L${x+14} ${y+12} Z" fill="${f}" stroke="${c}" stroke-width="2.6"/>`+earth(x,y+18,c);
+ else if(n.type==="transformer"||n.type==="auxtx"){const r=n.type==="transformer"?17:14;
+  s=line(x,y-42,x,y-24)+`<circle cx="${x}" cy="${y-9}" r="${r}" fill="${f}" stroke="${c}" stroke-width="2.6"/><circle cx="${x}" cy="${y+13}" r="${r}" fill="${f}" stroke="${c}" stroke-width="2.6"/><text x="${x+r+5}" y="${y+34}" font-size="12" fill="${c}">Dyn11</text>`+line(x,y+28,x,y+42);}
+ else if(n.type==="capacitor")s=line(x,y-34,x,y-8)+line(x-24,y-8,x+24,y-8,3.4)+line(x-24,y+2,x+24,y+2,3.4)+line(x,y+2,x,y+16)+earth(x,y+22,c);
+ else if(n.type==="motor")s=line(x,y-34,x,y-18)+`<circle cx="${x}" cy="${y}" r="18" fill="${f}" stroke="${c}" stroke-width="2.6"/><text x="${x}" y="${y+7}" text-anchor="middle" font-size="18" font-weight="700" fill="${c}">M</text>`;
+ else if(n.type==="grid")s=`<circle cx="${x}" cy="${y-8}" r="18" fill="${f}" stroke="${c}" stroke-width="2.6"/><path d="M${x-11} ${y-8} q5 -9 11 0 q6 9 11 0" fill="none" stroke="${c}" stroke-width="2.2"/>`+line(x,y+10,x,y+34);
+ else if(n.type==="gantry")s=`<path d="M${x-26} ${y+30} L${x-16} ${y-26} L${x+16} ${y-26} L${x+26} ${y+30} M${x-26} ${y-26} L${x+26} ${y-26}" fill="none" stroke="${c}" stroke-width="2.6"/>`;
+ else if(n.type==="ngr")s=line(x,y-30,x,y-14)+`<rect x="${x-11}" y="${y-14}" width="22" height="26" fill="${f}" stroke="${c}" stroke-width="2.6"/>`+earth(x,y+18,c);
+ else s=line(x,y-34,x,y-16)+`<rect x="${x-24}" y="${y-16}" width="48" height="34" rx="4" fill="${f}" stroke="${c}" stroke-width="2.4"/>`;
+ let lb=labelBox(n);
+ if(n.type==="bus"&&busRange)lb={x:busRange[0]+6,y:y-34,w:lb.w,h:lb.h};
+ return `<g class="sym" data-id="${n.id}">${s}<rect x="${lb.x+lb.w/2-(lb.w*fs+6)/2}" y="${lb.y-2-(fs-1)*8}" width="${lb.w*fs+6}" height="${lb.h*fs+4}" rx="5" fill="#f7f3e8" fill-opacity=".92"/><text x="${lb.x+lb.w/2}" y="${lb.y+15*fs-(fs-1)*8}" text-anchor="middle" font-size="${15*fs}" font-weight="800" fill="#17202a">${n.tag}</text></g>`;
+}
+function earth(x,y,c){return `<line x1="${x}" y1="${y-8}" x2="${x}" y2="${y}" stroke="${c}" stroke-width="2.2"/><line x1="${x-13}" y1="${y}" x2="${x+13}" y2="${y}" stroke="${c}" stroke-width="2.6"/><line x1="${x-8}" y1="${y+6}" x2="${x+8}" y2="${y+6}" stroke="${c}" stroke-width="2.2"/><line x1="${x-3}" y1="${y+12}" x2="${x+3}" y2="${y+12}" stroke="${c}" stroke-width="2.2"/>`;}
+function busRouteSegmentsSVG(sheet,es){
+ /* orange route travel along a busbar: entry tee dot to exit tee dot.
+    E101 BUS A: SEL1-A dot to SELT1-A dot. E102 LV BUS A: INC1 dot to CAP feeder dot. */
+ let s="";
+ for(let i=1;i<G.routeT1.length-1;i++){
+  const mid=N[G.routeT1[i]];
+  if(mid.type!=="bus"||mid.sheet!==sheet)continue;
+  const eIn=es.find(e=>(e.from===G.routeT1[i-1]&&e.to===mid.id)||(e.to===G.routeT1[i-1]&&e.from===mid.id));
+  const eOut=es.find(e=>(e.from===mid.id&&e.to===G.routeT1[i+1])||(e.to===mid.id&&e.from===G.routeT1[i+1]));
+  if(!eIn||!eOut)continue;
+  const teeX=e=>{const o=N[e.from===mid.id?e.to:e.from];return PAD+o.col*CW+CW/2;};
+  const y=PAD+mid.row*CH+CH/2,x1=teeX(eIn),x2=teeX(eOut);
+  if(x1===x2)continue;
+  s+=`<line data-bus-route="${mid.id}" x1="${x1}" y1="${y}" x2="${x2}" y2="${y}" stroke="#d97706" stroke-width="7.5" stroke-linecap="round"/>`;}
+ return s;
+}
+function sldSVG(sheet,selId,viewBox,onlyIds){
+ const[w,h]=sheetSize(sheet);
+ const inSet=id=>!onlyIds||onlyIds.has(id);
+ const es=G.edges.filter(e=>N[e.from].sheet===sheet&&N[e.to].sheet===sheet&&inSet(e.from)&&inSet(e.to));
+ const cross=G.edges.filter(e=>(N[e.from].sheet===sheet)!==(N[e.to].sheet===sheet)&&
+  inSet(N[e.from].sheet===sheet?e.from:e.to));
+ let out=`<svg id="sldSvg" viewBox="${viewBox||`0 0 ${w} ${h}`}" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg" role="img">`;
+ if(!onlyIds)out+=`<rect x="0" y="0" width="${w}" height="${h}" fill="#f7f3e8"/>`;
+ else{const vb=viewBox.split(" ").map(Number);
+  out+=`<rect x="${vb[0]}" y="${vb[1]}" width="${vb[2]}" height="${vb[3]}" fill="#f7f3e8" rx="14"/>`;}
+ if(!onlyIds)for(let gx=PAD;gx<w-PAD+1;gx+=CW)out+=`<line x1="${gx}" y1="${PAD-30}" x2="${gx}" y2="${h-70}" stroke="#e3dcc8"/>`;
+ es.forEach(e=>{const on=G.routeT1.includes(e.from)&&G.routeT1.includes(e.to)&&Math.abs(G.routeT1.indexOf(e.from)-G.routeT1.indexOf(e.to))===1;
+  out+=`<path d="${edgePath(e)}" fill="none" stroke="${e.kind==="earth"?"#2e7d32":e.kind==="structural"?"#8a8f98":on?"#d97706":"#40505f"}" stroke-width="${on?4.4:2.8}" ${e.kind!=="power"?'stroke-dasharray="7 6"':""}/>`;});
+ cross.forEach(e=>{const n=N[e.from].sheet===sheet?N[e.from]:N[e.to];const[x,y]=cellXY(n);
+  const up=sheet==="E102";
+  const fy=up?y-52:y+38,ty=up?y-58:y+52;
+  const onRoute=G.routeT1.includes(e.from)&&G.routeT1.includes(e.to)&&Math.abs(G.routeT1.indexOf(e.from)-G.routeT1.indexOf(e.to))===1;
+  const sc=onRoute?"#d97706":"#17202a";
+  out+=`<g data-cross-stub="${e.id}"><line x1="${x}" y1="${up?y-30:y+30}" x2="${x}" y2="${fy+(up?14:0)}" stroke="${sc}" stroke-width="${onRoute?4.6:2.4}"/><path d="M${x} ${fy} l10 ${up?-14:14} l-20 0 Z" fill="${sc}"/><text x="${x+16}" y="${ty}" font-size="13" font-weight="700" fill="${sc}">${up?"from":"to"} ${N[other(e,n.id)].tag} ${N[other(e,n.id)].sheet}</text></g>`;});
+ G.nodes.filter(n=>n.sheet===sheet&&inSet(n.id)).forEach(n=>{
+  let busRange=null;
+  if(n.type==="bus"&&onlyIds){
+   const xs=es.filter(e=>e.from===n.id||e.to===n.id).map(e=>{
+    const o=N[e.from===n.id?e.to:e.from];return PAD+o.col*CW+CW/2;});
+   if(xs.length)busRange=[Math.min(...xs)-46,Math.max(...xs)+46];}
+  out+=symbol(n,n.id===selId,busRange,onlyIds?1.6:1);});
+ crossingBreaks(sheet).forEach(([x,y])=>{
+  if(onlyIds&&!es.some(e=>{const pts=edgePoints(e);return pts.some((pt,i)=>i<pts.length-1&&pt[0]===x&&pts[i+1][0]===x&&y>=Math.min(pt[1],pts[i+1][1])&&y<=Math.max(pt[1],pts[i+1][1]));}))return;
+  out+=`<rect x="${x-15}" y="${y-8}" width="30" height="16" fill="#f7f3e8"/><line x1="${x}" y1="${y-13}" x2="${x}" y2="${y+13}" stroke="#40505f" stroke-width="3.2"/>`;});
+ out+=busRouteSegmentsSVG(sheet,es); /* after bus symbol and crossing breaks, dots stay on top */
+ junctionPoints(sheet).forEach(([x,y])=>{
+  if(onlyIds&&!es.some(e=>edgePoints(e).some(pt=>pt[0]===x&&pt[1]===y)))return;
+  out+=`<circle cx="${x}" cy="${y}" r="8" fill="#17202a" stroke="#f7f3e8" stroke-width="2.4"/>`;});
+ if(!onlyIds)out+=`<text x="${PAD}" y="${h-24}" font-size="14" fill="#5a6572">${sheet} deterministic grid layout. Orange path is the T1 route. Large dot is a junction, gap is a crossing. Dashed green is earth.</text>`;
+ out+=`</svg>`;
+ return out;
+}
+function miniBounds(id){
+ const ids=new Set([id,...edgesOf(id).map(e=>other(e,id))]);
+ if(N[id].type==="bus"){ /* complete branches: follow each feeder to its load end, stop at bus or transformer */
+  const stop=new Set(["bus","transformer","capacitor","motor","load","board","ngr","grid"]);
+  [...ids].filter(i=>i!==id).forEach(start=>{
+   let cur=start,prev=id,guard=0;
+   while(cur&&guard++<6){ids.add(cur);if(stop.has(N[cur].type))break;
+    const nxt=edgesOf(cur).map(e=>other(e,cur)).filter(o=>o!==prev&&o!==id);
+    prev=cur;cur=nxt[0];}});}
+ [...ids].forEach(i=>edgesOf(i).forEach(e=>{const o=other(e,i);if(N[o].type==="bus")ids.add(o);}));
+ /* route bus in a mini also brings its entry and exit tees, so the orange
+    bus segment is whole in the mini, not clipped at one dot */
+ [...ids].forEach(i=>{const k=G.routeT1.indexOf(i);
+  if(k>0&&N[i].type==="bus"){ids.add(G.routeT1[k-1]);ids.add(G.routeT1[k+1]);}});
+ const sheet=N[id].sheet;
+ const ns=[...ids].map(i=>N[i]).filter(n=>n.sheet===sheet);
+ const keep=new Set(ns.map(n=>n.id));
+ let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
+ const grow=(x,y)=>{x0=Math.min(x0,x);y0=Math.min(y0,y);x1=Math.max(x1,x);y1=Math.max(y1,y);};
+ ns.forEach(n=>{const[x,y]=cellXY(n);
+  if(n.type==="bus"){ /* bus bar is clipped to kept tees in mini, bound by tees not span centre */
+   const xs=G.edges.filter(e=>keep.has(e.from)&&keep.has(e.to)&&(e.from===n.id||e.to===n.id))
+    .map(e=>PAD+N[e.from===n.id?e.to:e.from].col*CW+CW/2);
+   const bx0=xs.length?Math.min(...xs):x,bx1=xs.length?Math.max(...xs):x;
+   grow(bx0-72,y-56);grow(bx1+72,y+52);return;}
+  grow(x-56,y-52);grow(x+56,y+52);
+  const lb=labelBox(n);grow(lb.x-4,lb.y-4);grow(lb.x+lb.w+4,lb.y+lb.h+4);});
+ G.edges.filter(e=>keep.has(e.from)&&keep.has(e.to)).forEach(e=>
+  edgePoints(e).forEach(([x,y])=>{grow(x-14,y-14);grow(x+14,y+14);}));
+ G.edges.filter(e=>(N[e.from].sheet===sheet)!==(N[e.to].sheet===sheet)&&
+  keep.has(N[e.from].sheet===sheet?e.from:e.to)).forEach(e=>{
+  const n=N[e.from].sheet===sheet?N[e.from]:N[e.to];const[x,y]=cellXY(n);
+  grow(x-16,sheet==="E102"?y-78:y+30);grow(x+150,sheet==="E102"?y-40:y+72);});
+ const pad=18;x0-=pad;y0-=pad;x1+=pad;y1+=pad;
+ /* aspect expansion below centres the content in the mini frame */
+ const aspect=408/320;let w=x1-x0,h=y1-y0;
+ if(w/h<aspect){const nw=h*aspect;x0-=(nw-w)/2;w=nw;}
+ else{const nh=w/aspect;y0-=(nh-h)/2;h=nh;}
+ return{keep,viewBox:`${x0.toFixed(1)} ${y0.toFixed(1)} ${w.toFixed(1)} ${h.toFixed(1)}`};
+}
+function miniSVG(id){
+ const{keep,viewBox}=miniBounds(id);
+ return sldSVG(N[id].sheet,id,viewBox,keep).replace('id="sldSvg"','id="mini"');
+}
+function auditMini(){
+ const bad=[];
+ G.nodes.forEach(n=>{const{keep,viewBox}=miniBounds(n.id);
+  const[x0,y0,w,h]=viewBox.split(" ").map(Number);
+  keep.forEach(i=>{if(N[i].type==="bus")return; /* bus bar clipped to tees, centre need not fit */
+   const[x,y]=cellXY(N[i]);
+   if(x<x0+40||x>x0+w-40||y<y0+36||y>y0+h-36)bad.push(n.id+" crops "+i);});
+  if(!miniSVG(n.id).includes('id="mini"'))bad.push(n.id+" no mini svg");});
+ console.log("[walk2 mini]",bad.length?bad:"OK all "+G.nodes.length+" minis fit neighbours, no crop");
+ return bad;
+}
+auditLayout();auditMini();
+
+/* Module 3: 3D yard generated from graph positions and terminals */
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x8fb4cf);scene.fog=new THREE.Fog(0xa8bfc9,185,640);
+const camera=new THREE.PerspectiveCamera(46,innerWidth/innerHeight,.1,1000);
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputEncoding=THREE.sRGBEncoding;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=0.98;
+document.getElementById("scene").appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xdcecf7,0x3d3428,.36));
+const sun=new THREE.DirectionalLight(0xfff0d8,2.45);sun.position.set(80,110,45);sun.castShadow=true;
+sun.shadow.mapSize.set(4096,4096);sun.shadow.bias=-0.00018;if("normalBias" in sun.shadow)sun.shadow.normalBias=.025;sun.shadow.camera.left=-82;sun.shadow.camera.right=82;sun.shadow.camera.top=82;sun.shadow.camera.bottom=-82;scene.add(sun);
+const M={
+ steel:new THREE.MeshStandardMaterial({color:0x7f8b94,metalness:.72,roughness:.38}),
+ dark:new THREE.MeshStandardMaterial({color:0x2e3740,metalness:.4,roughness:.55}),
+ tank:new THREE.MeshStandardMaterial({color:0x596b61,metalness:.38,roughness:.46}),
+ porcelain:new THREE.MeshStandardMaterial({color:0x5f4234,roughness:.32}),
+ copper:new THREE.MeshStandardMaterial({color:0x9a6538,metalness:.82,roughness:.34}),
+ concrete:new THREE.MeshStandardMaterial({color:0x9d978a,roughness:.9}),
+ white:new THREE.MeshStandardMaterial({color:0xe8e4da,roughness:.6}),
+ blue:new THREE.MeshStandardMaterial({color:0x4f6d8a,metalness:.3,roughness:.5}),
+ green:new THREE.MeshStandardMaterial({color:0x2f5230,roughness:.95}),
+ trunk:new THREE.MeshStandardMaterial({color:0x453322,roughness:.95})
+};
+const allMats=Object.values(M);
+const ghostFadeMats=[];function ghostFade(m,base,xrayOp){m.transparent=true;m.opacity=base;ghostFadeMats.push({m,base,xrayOp});return m;}
+function box(g,w,h,d,x,y,z,m){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m||M.steel);o.position.set(x,y,z);o.castShadow=o.receiveShadow=true;g.add(o);return o;}
+function cyl(g,r1,r2,h,x,y,z,m,seg){const o=new THREE.Mesh(new THREE.CylinderGeometry(r1,r2,h,seg||18),m||M.steel);o.position.set(x,y,z);o.castShadow=o.receiveShadow=true;g.add(o);return o;}
+function beam(g,a,b,r,m){const A=new THREE.Vector3(...a),B=new THREE.Vector3(...b),d=B.clone().sub(A);
+ const o=new THREE.Mesh(new THREE.CylinderGeometry(r,r,d.length(),8),m||M.steel);
+ o.position.copy(A).add(B).multiplyScalar(.5);o.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());o.castShadow=true;g.add(o);return o;}
+function insulator(g,x,y,z,h){cyl(g,.09,.11,h,x,y+h/2,z,M.porcelain,12);
+ for(let i=0;i<Math.max(3,h*3|0);i++)cyl(g,.24,.24,.07,x,y+.25+i*(h-.4)/Math.max(2,(h*3|0)-1),z,M.porcelain,14);}
+function plinth(g,x,z,w,d){const sh=new THREE.Mesh(new THREE.PlaneGeometry(w*1.18,d*1.18),ghostFade(new THREE.MeshBasicMaterial({color:0x1c1a14,depthWrite:false}),.34,.07));sh.rotation.x=-Math.PI/2;sh.position.set(x,.035,z);sh.renderOrder=1;g.add(sh);box(g,w,.35,d,x,.17,z,M.concrete);}
+function buildNode(n){
+ const g=new THREE.Group(),[x,z]=n.pos;g.userData.id=n.id;
+ if(n.type==="gantry"||n.type==="grid"){
+  [-7,7].forEach(dx=>{beam(g,[x+dx-1.4,0,z],[x+dx,12,z],.14);beam(g,[x+dx+1.4,0,z],[x+dx,12,z],.14);
+   for(let i=0;i<5;i++)beam(g,[x+dx-1.2+i*.25,i*2.4,z],[x+dx+1.2-i*.25,i*2.4+2.4,z],.06);});
+  beam(g,[x-9,12,z],[x+9,12,z],.18);beam(g,[x-9,10.8,z],[x+9,10.8,z],.1);
+ }else if(n.type==="earthswitch"){
+  plinth(g,x,z,6.4,4.6);box(g,5.6,.26,3.6,x,1.08,z,M.dark);
+  [-1.2,0,1.2].forEach(dx=>{insulator(g,x+2+dx,1.18,z,2.82);
+   beam(g,[x+2+dx,4.05,z],[x-.85+dx,6.35,z],.09,M.copper);
+   beam(g,[x+2+dx,3.9,z],[x+2+dx,.35,z],.055,M.copper);
+   box(g,.46,.12,.46,x+2+dx,4.05,z,M.steel);});
+  box(g,.3,.18,3.4,x+2,4.05,z,M.steel);
+  [-1.2,0,1.2].forEach(dx=>{box(g,.38,.42,.38,x+2+dx,4.28,z,M.copper);
+   box(g,.1,.3,.52,x+2+dx-.18,4.42,z,M.steel);box(g,.1,.3,.52,x+2+dx+.18,4.42,z,M.steel);});
+  beam(g,[x+2,4.05,z],[x+8,4.05,z],.055,M.copper);
+  for(let i=0;i<4;i++)box(g,1.15-i*.24,.09,.16,x,.28-i*.02,z,M.copper);
+  beam(g,[x,1.05,z],[x,.3,z],.09,M.copper);box(g,.34,.1,1.8,x,.32,z,M.copper);
+ }else if(n.type==="isolator"){
+  plinth(g,x,z,4.6,4.6);[-1.5,1.5].forEach(dz=>{box(g,3.6,.25,.3,x,1.25,z+dz,M.dark);
+   [-1.2,0,1.2].forEach(dx=>insulator(g,x+dx,1.35,z+dz,3.15));});
+  const closed=/^Closed/.test(n.state);
+  [-1.2,0,1.2].forEach(dx=>{beam(g,[x+dx,4.62,z-1.5],[x+dx,closed?4.62:6.1,z+1.5],.085,M.copper);
+   [-1.5,1.5].forEach(dz=>{box(g,.3,.3,.3,x+dx,4.62,z+dz,M.copper);
+    box(g,.07,.26,.4,x+dx-.13,4.78,z+dz,M.steel);box(g,.07,.26,.4,x+dx+.13,4.78,z+dz,M.steel);});});
+ }else if(n.type==="breaker"){
+  const lv=["INC1","INC2","CAPB","MOTB","LDB","AUXB","LVC"].includes(n.id);
+  const s=lv?(n.id.startsWith("INC")?.66:n.id==="LVC"?.72:.58):1;
+  plinth(g,x,z,5.2*s,4.8*s);
+  [-1.9,1.9].forEach(dx=>[-1.6,1.6].forEach(dz=>beam(g,[x+dx*s,0,z+dz*s],[x+dx*.8*s,1.5*s,z+dz*.8*s],.09*s)));
+  box(g,4.2*s,.22*s,3.4*s,x,1.55*s,z,M.dark);
+  box(g,1.5*s,1.9*s,1.1*s,x+2.9*s,1.15*s,z,M.blue);box(g,1.6*s,.16*s,1.2*s,x+2.9*s,2.18*s,z,M.dark);
+  [-1.2,0,1.2].forEach(dx=>{
+   insulator(g,x+dx*s,1.66*s,z,4.15*s);
+   cyl(g,.3*s,.3*s,.45*s,x+dx*s,5.92*s,z,M.steel,16);
+   const chamber=cyl(g,.27*s,.27*s,2.65*s,x+dx*s,6.12*s,z,M.porcelain,18);chamber.rotation.x=Math.PI/2;
+   [-1.32,1.32].forEach(dz=>{cyl(g,.34*s,.34*s,.3*s,x+dx*s,6.12*s,z+dz*s,M.steel,16).rotation.x=Math.PI/2;
+    box(g,.42*s,.07*s,.42*s,x+dx*s,6.12*s,z+dz*s,M.steel);});
+   const ring=new THREE.Mesh(new THREE.TorusGeometry(.43*s,.05*s,8,22),M.steel);
+   ring.position.set(x+dx*s,5.45*s,z);ring.rotation.x=Math.PI/2;ring.castShadow=true;g.add(ring);});
+ }else if(n.type==="ct"||n.type==="vt"||n.type==="arrester"){
+  /* Slim correct forms: CT live-tank head, VT tank plus bushing, arrester column */
+  plinth(g,x,z,4.2,3.2);box(g,3.4,.18,.8,x,1.02,z,M.dark);
+  [-1.2,0,1.2].forEach(dx=>{
+   [-.35,.35].forEach(dz=>{beam(g,[x+dx-.32,.3,z+dz],[x+dx,1.02,z],.05);beam(g,[x+dx+.32,.3,z+dz],[x+dx,1.02,z],.05);});
+   box(g,.44,.42,.44,x+dx,1.32,z,M.blue);
+   if(n.type==="ct"){
+    insulator(g,x+dx,1.5,z,2.35);
+    const head=cyl(g,.27,.27,1.7,x+dx,4.35,z,M.tank,20);head.rotation.x=Math.PI/2;
+    [-.85,.85].forEach(dz=>{cyl(g,.3,.3,.12,x+dx,4.35,z+dz,M.dark,20).rotation.x=Math.PI/2;
+     box(g,.34,.06,.26,x+dx,4.35,z+dz,M.steel);});
+    box(g,.5,.42,.7,x+dx,3.82,z,M.dark);
+   }
+   if(n.type==="vt"){
+    cyl(g,.34,.39,1.28,x+dx,2.16,z,M.tank,18);
+    for(let i=0;i<4;i++)box(g,.09,1.18,.68,x+dx-.28+i*.19,2.12,z,M.tank);
+    insulator(g,x+dx,2.8,z,2.62);
+    cyl(g,.1,.15,.34,x+dx,5.56,z,M.steel,12);box(g,.42,.07,.3,x+dx,5.72,z,M.steel);
+    beam(g,[x+dx+.28,1.55,z],[x+dx+.28,.3,z],.03,M.copper);
+   }
+   if(n.type==="arrester"){
+    insulator(g,x+dx,1.5,z,2.75);
+    cyl(g,.2,.24,.55,x+dx,4.48,z,M.dark,16);box(g,.34,.06,.26,x+dx,4.7,z,M.steel);
+    const ring=new THREE.Mesh(new THREE.TorusGeometry(.38,.04,8,22),M.steel);
+    ring.position.set(x+dx,4.18,z);ring.rotation.x=Math.PI/2;ring.castShadow=true;g.add(ring);
+    beam(g,[x+dx+.26,1.5,z],[x+dx+.26,.25,z],.035,M.copper);
+   }
+  });
+ }else if(n.type==="bus"){
+  const by=n.sheet==="E101"?6.55:4.55;
+  for(let bx=-34;bx<=34;bx+=8.5){if(Math.abs(bx-x)<2&&n.id==="BC")continue;
+   box(g,.32,by-.3,.32,bx,(by-.3)/2,z,M.steel);beam(g,[bx-1,0,z],[bx,2.2,z],.07);beam(g,[bx+1,0,z],[bx,2.2,z],.07);
+   insulator(g,bx,by-1.15,z,.85);}
+  [-1.2,0,1.2].forEach(dz=>{const cb=beam(g,[-36,by,z+dz],[36,by,z+dz],.065,M.copper);
+   cb.userData.busConductor=true;});
+ }else if(n.type==="transformer"){
+  plinth(g,x,z,11,9);box(g,7.4,4.6,5.4,x,2.65,z,M.tank);box(g,7.8,.35,5.8,x,5.1,z,M.dark);
+  for(let i=-3;i<=3;i++){box(g,.28,3.6,1.5,x+i*1.05,2.5,z-3.35,M.tank);box(g,.28,3.6,1.5,x+i*1.05,2.5,z+3.35,M.tank);}
+  [-2.2,0,2.2].forEach(dx=>{insulator(g,x+dx,5.25,z-1.6,2.3);insulator(g,x+dx*.8,5.25,z+1.7,1.1);});
+  const cons=cyl(g,.85,.85,5.4,x,7.4,z+2.4,M.tank,20);cons.rotation.z=Math.PI/2;
+  beam(g,[x-2.2,5.2,z+2.4],[x-2.2,6.7,z+2.4],.12);beam(g,[x+2.2,5.2,z+2.4],[x+2.2,6.7,z+2.4],.12);
+  box(g,1.6,2,.5,x+4.1,1.4,z,M.dark);
+ }else if(n.type==="capacitor"){
+  plinth(g,x,z,10.5,5.6);
+  [-4.4,-1.5,1.5,4.4].forEach(dx=>[-1.9,1.9].forEach(dz=>{beam(g,[x+dx,.3,z+dz],[x+dx,1.25,z+dz],.09);beam(g,[x+dx,.3,z-dz],[x+dx,1.25,z+dz],.045);}));
+  box(g,9.6,.24,4.3,x,1.32,z,M.dark);box(g,9.6,.16,.16,x,1.05,z-1.9,M.steel);box(g,9.6,.16,.16,x,1.05,z+1.9,M.steel);
+  for(let step=0;step<3;step++){
+   box(g,2.55,.16,3.7,x-3.1+step*3.1,1.52,z,M.steel);
+   for(let i=0;i<3;i++){const cx=x-3.1+step*3.1,cz=z-1.25+i*1.25;
+    cyl(g,.47,.47,2.15,cx,2.68,cz,step===2?M.blue:M.white,20);
+    cyl(g,.5,.5,.14,cx,3.82,cz,M.dark,20);
+    for(let r=0;r<4;r++){const rib=new THREE.Mesh(new THREE.TorusGeometry(.485,.028,6,20),M.steel);
+     rib.position.set(cx,1.95+r*.48,cz);rib.rotation.x=Math.PI/2;rib.castShadow=true;g.add(rib);}
+    insulator(g,cx,3.89,cz,.58);
+    beam(g,[cx,4.52,cz],[cx,4.55,z],.032,M.copper);}
+   box(g,.16,.1,3.5,x-3.1+step*3.1,4.55,z,M.copper);}
+  box(g,8.8,.14,.14,x,4.55,z,M.copper);
+  const rx=x+5.9;plinth(g,rx,z,2.6,5.2);
+  [-.8,.8].forEach(dx=>[-2.2,2.2].forEach(dz=>beam(g,[rx+dx,.3,z+dz],[rx+dx,1.15,z+dz],.07)));
+  box(g,2,.18,5,rx,1.22,z,M.dark);
+  [-1.7,0,1.7].forEach(dz=>{
+   for(let i=0;i<7;i++){const coil=new THREE.Mesh(new THREE.TorusGeometry(.58,.09,10,26),M.copper);
+    coil.position.set(rx,1.52+i*.32,z+dz);coil.rotation.x=Math.PI/2;coil.castShadow=true;g.add(coil);}
+   insulator(g,rx,3.82,z+dz,.62);beam(g,[rx,4.5,z+dz],[rx,4.55,z],.04,M.copper);});
+  box(g,.14,.12,3.6,rx,4.55,z,M.copper);
+  beam(g,[rx,4.55,z],[x+3.1,4.55,z],.05,M.copper);
+ }else if(n.type==="motor"||n.type==="load"||n.type==="board"||n.type==="auxtx"||n.type==="ngr"){
+  plinth(g,x,z,6,5);
+  if(n.type==="motor"){const b=cyl(g,1.5,1.5,4.4,x,1.7,z,M.blue,24);b.rotation.z=Math.PI/2;box(g,1.8,1.6,1.8,x+3.2,1.1,z,M.dark);}
+  else if(n.type==="ngr"){box(g,2.4,2.2,1.6,x,1.45,z,M.dark);for(let i=0;i<5;i++)box(g,2.6,.16,1.8,x,.7+i*.42,z,M.copper);}
+  else if(n.type==="auxtx"){
+   box(g,3.6,2.5,2.6,x,1.6,z,M.tank);box(g,3.85,.22,2.85,x,2.96,z,M.dark);
+   for(let i=-2;i<=2;i++){box(g,.22,1.9,1,x+i*.72,1.5,z-1.75,M.tank);box(g,.22,1.9,1,x+i*.72,1.5,z+1.75,M.tank);}
+   [-1.2,0,1.2].forEach(dx=>insulator(g,x+dx,3.05,z-.7,1.35));
+   const cons=cyl(g,.42,.42,2.8,x,4.05,z+1.15,M.tank,16);cons.rotation.z=Math.PI/2;
+   beam(g,[x-1.1,3,z+1.15],[x-1.1,3.7,z+1.15],.08);beam(g,[x+1.1,3,z+1.15],[x+1.1,3.7,z+1.15],.08);
+  }else{
+   /* building: walls, flush roof slab with parapet, door and windows, no floating slab */
+   box(g,5.4,3.1,3.4,x,1.9,z,M.white);
+   box(g,5.7,.24,3.7,x,3.57,z,M.dark);
+   box(g,5.7,.34,.18,x,3.82,z-1.76,M.dark);box(g,5.7,.34,.18,x,3.82,z+1.76,M.dark);
+   box(g,.18,.34,3.7,x-2.76,3.82,z,M.dark);box(g,.18,.34,3.7,x+2.76,3.82,z,M.dark);
+   box(g,1,2.1,.1,x-1.4,1.4,z-1.73,M.blue);box(g,1.5,.9,.1,x+1.2,2.2,z-1.73,M.blue);
+   [-1.4,0,1.4].forEach(dx=>insulator(g,x+dx,3.69,z-.8,.95));
+  }
+ }
+ g.traverse(o=>o.userData.nodeId=n.id);
+ scene.add(g);return g;
+}
+/* ground, fence, trees, hills */
+(function yard(){
+ const cv=document.createElement("canvas");cv.width=cv.height=1024;const c=cv.getContext("2d");
+ c.fillStyle="#4a3f31";c.fillRect(0,0,1024,1024);
+ for(let i=0;i<42000;i++){const h1=Math.abs(Math.sin(i*127.1)*43758.5453)%1,h2=Math.abs(Math.sin(i*311.7)*12543.123)%1,x=h1*1024,y=h2*1024,r=.65+(i%7)*.38;
+  c.fillStyle=["#7d6c55","#3d3328","#8f7c60","#a08a68","#2f2820","#b09a76","#5d4e3b"][i%7];
+  c.beginPath();c.ellipse(x,y,r*1.55,r,i%7,0,7);c.fill();
+  if(i%5===0){c.fillStyle="rgba(230,218,196,.28)";c.fillRect(x-r*.5,y-r*.65,r,1.2);}}
+ for(let i=0;i<46;i++){c.strokeStyle=i%2?"rgba(43,36,28,.30)":"rgba(151,134,108,.24)";c.lineWidth=3+(i%5)*2;
+  c.beginPath();const x=(i*167)%1024,y=(i*239)%1024;c.moveTo(x,y);
+  c.quadraticCurveTo(x+90-(i%7)*24,y+44,x+180-(i%9)*31,y+96-(i%5)*28);c.stroke();}
+ const gravelTex=new THREE.CanvasTexture(cv);gravelTex.wrapS=gravelTex.wrapT=THREE.RepeatWrapping;
+ gravelTex.repeat.set(23,27);gravelTex.offset.set(.37,.61);gravelTex.anisotropy=16;gravelTex.encoding=THREE.sRGBEncoding;
+ const grassCv=document.createElement("canvas");grassCv.width=grassCv.height=512;
+ const gc=grassCv.getContext("2d");gc.fillStyle="#49663e";gc.fillRect(0,0,512,512);
+ for(let i=0;i<160;i++){const x=(i*131)%512,y=(i*197)%512,r=24+(i%8)*13;
+  gc.fillStyle=["rgba(84,112,66,.42)","rgba(55,82,48,.45)","rgba(112,126,76,.30)","rgba(70,92,58,.4)"][i%4];
+  gc.beginPath();gc.ellipse(x,y,r*1.5,r,i%5,0,7);gc.fill();}
+ for(let i=0;i<7000;i++){gc.strokeStyle=["#5d7f4c","#3d5c35","#728c55","#87935f"][i%4];gc.lineWidth=1;
+  const x=(i*67)%512,y=(i*113)%512;gc.beginPath();gc.moveTo(x,y);gc.lineTo(x+2-(i%5),y-4-(i%6));gc.stroke();}
+ const grassTex=new THREE.CanvasTexture(grassCv);grassTex.wrapS=grassTex.wrapT=THREE.RepeatWrapping;
+ grassTex.repeat.set(42,42);grassTex.anisotropy=8;grassTex.encoding=THREE.sRGBEncoding;
+ const grassMat=new THREE.MeshStandardMaterial({map:grassTex,bumpMap:grassTex,bumpScale:.05,roughness:1});
+ const grass=new THREE.Mesh(new THREE.PlaneGeometry(760,760),grassMat);
+ grass.rotation.x=-Math.PI/2;grass.position.set(0,-.06,20);grass.receiveShadow=true;scene.add(grass);
+ const gravel=new THREE.Mesh(new THREE.PlaneGeometry(102,118),
+  new THREE.MeshStandardMaterial({map:gravelTex,bumpMap:gravelTex,bumpScale:.24,roughness:1}));
+ gravel.rotation.x=-Math.PI/2;gravel.position.set(0,0,20);gravel.receiveShadow=true;scene.add(gravel);
+ const concCv=document.createElement("canvas");concCv.width=concCv.height=256;
+ const cc2=concCv.getContext("2d");cc2.fillStyle="#8f8b82";cc2.fillRect(0,0,256,256);
+ for(let i=0;i<1800;i++){cc2.fillStyle=["#7d7970","#9d998f","#6e6a61"][i%3];
+  cc2.fillRect((i*61)%256,(i*113)%256,2,2);}
+ cc2.strokeStyle="#5d5a52";cc2.lineWidth=4;cc2.beginPath();cc2.moveTo(0,2);cc2.lineTo(256,2);cc2.stroke();
+ const concTex=new THREE.CanvasTexture(concCv);concTex.wrapS=concTex.wrapT=THREE.RepeatWrapping;
+ concTex.repeat.set(1,18);concTex.encoding=THREE.sRGBEncoding;
+ const road=new THREE.Mesh(new THREE.PlaneGeometry(7.5,118),
+  new THREE.MeshStandardMaterial({map:concTex,bumpMap:concTex,bumpScale:.03,roughness:.95}));
+ road.rotation.x=-Math.PI/2;road.position.set(0,.025,20);road.receiveShadow=true;scene.add(road);
+ const trackMat=new THREE.MeshStandardMaterial({color:0x443b30,roughness:1});
+ [-24,-14,14,24].forEach(x=>{const tr=new THREE.Mesh(new THREE.PlaneGeometry(2.6,104),trackMat);
+  tr.rotation.x=-Math.PI/2;tr.position.set(x,.018,20);tr.receiveShadow=true;scene.add(tr);});
+ const kerbTex=concTex.clone();kerbTex.needsUpdate=true;kerbTex.repeat.set(2,42);const kerbMat=new THREE.MeshStandardMaterial({map:kerbTex,color:0x7e786c,roughness:.98,bumpMap:kerbTex,bumpScale:.035});
+ [-4.05,4.05].forEach(x=>{box(scene,.38,.12,118,x,.06,20,kerbMat);box(scene,.3,.025,118,x,.128,20,kerbMat);});
+ box(scene,102,.28,.4,0,.14,-39,kerbMat);box(scene,102,.28,.4,0,.14,79,kerbMat);
+ box(scene,.4,.28,118,-51,.14,20,kerbMat);box(scene,.4,.28,118,51,.14,20,kerbMat);
+ /* external access road continuing north through the gate, with shoulders,
+    centre dashes, side drainage ditches and a culvert at the fence line */
+ const extRoad=new THREE.Mesh(new THREE.PlaneGeometry(7.5,104),
+  new THREE.MeshStandardMaterial({map:concTex,bumpMap:concTex,bumpScale:.03,roughness:.96}));
+ extRoad.rotation.x=-Math.PI/2;extRoad.position.set(0,.02,-90);extRoad.receiveShadow=true;scene.add(extRoad);
+ [-4.25,4.25].forEach(x=>box(scene,.85,.16,104,x,.08,-90,kerbMat));
+ const dashMat=new THREE.MeshStandardMaterial({color:0xd8d2bd,roughness:.8});
+ for(let z=-46;z>-140;z-=7)box(scene,.22,.035,3.2,0,.055,z,dashMat);
+ const ditchMat=new THREE.MeshStandardMaterial({color:0x3e4638,roughness:1});
+ [-6.4,6.4].forEach(x=>{const d=new THREE.Mesh(new THREE.PlaneGeometry(2.4,104),ditchMat);
+  d.rotation.x=-Math.PI/2;d.position.set(x,-.015,-90);d.receiveShadow=true;scene.add(d);});
+ const culvert=cyl(scene,.55,.55,9.5,0,-.18,-40.5,M.concrete,18);culvert.rotation.z=Math.PI/2;
+ /* yard wear, drainage and edge breakup: irregular worn patches, a perimeter
+    drain channel with grates, scattered stone and dirt at the gravel edge */
+ const wearMats=[0x4a4034,0x6b5c48,0x77664e,0x3f372c].map(col=>
+  new THREE.MeshStandardMaterial({color:col,roughness:1,transparent:true,opacity:.5,depthWrite:false}));
+ const drainMat=new THREE.MeshStandardMaterial({color:0x35322b,roughness:1});
+ [[0,-36.2,96,.8],[0,76.2,96,.8],[-48.2,20,.8,112],[48.2,20,.8,112]].forEach(([x,z,w,d])=>{
+  const ch=new THREE.Mesh(new THREE.PlaneGeometry(w,d),drainMat);
+  ch.rotation.x=-Math.PI/2;ch.position.set(x,.016,z);ch.receiveShadow=true;scene.add(ch);});
+ const grateMat=new THREE.MeshStandardMaterial({color:0x333b41,metalness:.68,roughness:.5});
+ const channelMat=new THREE.MeshStandardMaterial({color:0x241f19,roughness:1});
+ const grateDark=new THREE.MeshStandardMaterial({color:0x272e33,metalness:.6,roughness:.58});
+ const grateWear=new THREE.MeshStandardMaterial({color:0x4b4236,metalness:.3,roughness:.78});
+ [[-4.62,20,112],[4.62,20,112]].forEach(([x,z,len])=>{
+  box(scene,1.08,.04,len,x,.008,z,M.concrete);
+  box(scene,.78,.035,len,x,.018,z,channelMat);
+  box(scene,.1,.17,len,x-.43,.06,z,kerbMat);box(scene,.1,.17,len,x+.43,.06,z,kerbMat);
+  box(scene,.08,.045,len,x-.38,.112,z,grateDark);box(scene,.08,.045,len,x+.38,.112,z,grateDark);
+  for(let zz=z-len/2+.85;zz<z+len/2;zz+=1.7){
+   box(scene,.76,.025,1.58,x,.032,zz,channelMat);
+   [-.3,0,.3].forEach(dx=>box(scene,.055,.035,1.6,x+dx,.045,zz,grateDark));
+   [-.72,-.54,-.36,-.18,0,.18,.36,.54,.72].forEach((dz,j)=>box(scene,.7,.045,.09,x,.07,zz+dz,j%4===0?grateWear:grateMat));
+   box(scene,.84,.055,.1,x,.082,zz-.82,grateDark);box(scene,.84,.055,.1,x,.082,zz+.82,grateDark);}});
+ for(let x=-44;x<=44;x+=8){box(scene,1.5,.09,.72,x,.07,-36.2,channelMat);box(scene,1.5,.09,.72,x,.07,76.2,channelMat);
+  [-.6,-.3,0,.3,.6].forEach(dx=>{box(scene,.14,.12,.66,x+dx,.1,-36.2,grateMat);box(scene,.14,.12,.66,x+dx,.1,76.2,grateMat);});}
+ for(let z=-28;z<=72;z+=10){box(scene,.72,.09,1.5,-48.2,.07,z,grateMat);box(scene,.72,.09,1.5,48.2,.07,z,grateMat);}
+ for(let i=0;i<130;i++){const side=i%4,t=((i*29)%100)/100;
+  const x=side<2?-50+t*100:(side===2?-51.3:51.3),z=side<2?(side===0?-39.3:79.3):-38+t*116;
+  const st=new THREE.Mesh(new THREE.IcosahedronGeometry(.13+((i*7)%5)*.055,0),wearMats[i%4]);
+  st.position.set(x,.08,z);st.scale.y=.55;st.rotation.set(i,i*.7,0);st.castShadow=true;scene.add(st);}
+ /* chainlink fence, opaque posts and rails, mesh readable at eye level */
+ const fenceCv=document.createElement("canvas");fenceCv.width=fenceCv.height=64;
+ const fc=fenceCv.getContext("2d");fc.clearRect(0,0,64,64);
+ fc.strokeStyle="rgba(190,200,208,.95)";fc.lineWidth=2;
+ for(let i=-64;i<128;i+=12){fc.beginPath();fc.moveTo(i,0);fc.lineTo(i+64,64);fc.stroke();
+  fc.beginPath();fc.moveTo(i+64,0);fc.lineTo(i,64);fc.stroke();}
+ const fenceTex=new THREE.CanvasTexture(fenceCv);
+ fenceTex.wrapS=fenceTex.wrapT=THREE.RepeatWrapping;
+ const fenceMat=new THREE.MeshBasicMaterial({map:fenceTex,transparent:true,opacity:.8,
+  side:THREE.DoubleSide,depthWrite:false});
+ const postMat=new THREE.MeshStandardMaterial({color:0x5a666f,metalness:.7,roughness:.4});
+ function fenceRun(x1,z1,x2,z2){
+  const len=Math.hypot(x2-x1,z2-z1),ang=Math.atan2(x2-x1,z2-z1);
+  const tex=fenceTex.clone();tex.needsUpdate=true;tex.repeat.set(len*1.4,3.2);
+  const mesh=new THREE.Mesh(new THREE.PlaneGeometry(len,2.5),
+   new THREE.MeshBasicMaterial({map:tex,transparent:true,opacity:.8,side:THREE.DoubleSide,depthWrite:false}));
+  mesh.position.set((x1+x2)/2,1.35,(z1+z2)/2);mesh.rotation.y=ang+Math.PI/2;scene.add(mesh);
+  beam(scene,[x1,2.62,z1],[x2,2.62,z2],.05,postMat);
+  beam(scene,[x1,1.42,z1],[x2,1.42,z2],.028,postMat);
+  beam(scene,[x1,.22,z1],[x2,.22,z2],.04,postMat);
+  const nx=(z2-z1)/len,nz=-(x2-x1)/len;
+  [.18,.36,.54].forEach((off,j)=>beam(scene,[x1+nx*off,2.86+j*.17,z1+nz*off],
+   [x2+nx*off,2.86+j*.17,z2+nz*off],.016,postMat));
+  const n=Math.round(len/8.5);
+  for(let i=0;i<=n;i++){const t=i/n,x=x1+(x2-x1)*t,z=z1+(z2-z1)*t;
+   cyl(scene,.07,.07,2.9,x,1.45,z,postMat,8);
+   beam(scene,[x,2.75,z],[x+(z===z1?0:.45),3.12,z+(x===x1?.45:0)],.03,postMat);}}
+ fenceRun(-50,-38,-4.6,-38);fenceRun(4.6,-38,50,-38);fenceRun(50,-38,50,78);
+ fenceRun(50,78,-50,78);fenceRun(-50,78,-50,-38);
+ /* double swing gate in the north fence, aligned with the access road:
+    framed mesh leaves, diagonal braces, hinges, latch, sign and barbed top */
+ [-4.6,4.6].forEach(x=>{cyl(scene,.22,.24,3.6,x,1.8,-38,postMat,14);box(scene,.72,.35,.72,x,.18,-38,M.concrete);
+  beam(scene,[x,3.1,-38],[x+(x<0?-.5:.5),3.55,-38],.035,postMat);});
+ beam(scene,[-4.6,3.32,-38],[4.6,3.32,-38],.02,postMat);
+ [-1,1].forEach(side=>{const hingeX=side*4.6,leafW=4.45,ang=side*-.1;
+  const leaf=new THREE.Group();leaf.position.set(hingeX,0,-38);leaf.rotation.y=ang;scene.add(leaf);
+  const tex=fenceTex.clone();tex.needsUpdate=true;tex.repeat.set(6,3.2);
+  const mesh=new THREE.Mesh(new THREE.PlaneGeometry(leafW,2.45),
+   new THREE.MeshBasicMaterial({map:tex,transparent:true,opacity:.85,side:THREE.DoubleSide,depthWrite:false}));
+  mesh.position.set(-side*leafW/2,1.38,0);leaf.add(mesh);
+  [[-side*leafW/2,2.62,0,leafW,.09,.09],[-side*leafW/2,.18,0,leafW,.09,.09],
+   [-side*.08,1.4,0,.1,2.55,.1],[-side*(leafW-.08),1.4,0,.1,2.55,.1]].forEach(([x,y,z,w,h,d])=>
+   box(leaf,w,h,d,x,y,z,postMat));
+  beam(leaf,[-side*.15,.3,0],[-side*(leafW-.15),2.5,0],.04,postMat);
+  [.55,1.4,2.25].forEach(y=>{box(leaf,.34,.42,.26,-side*.05,y,0,M.dark);cyl(leaf,.09,.09,.5,-side*.02,y,0,postMat,10);});});
+ box(scene,.34,.5,.16,0,1.45,-38.18,M.dark);
+ const signCv=document.createElement("canvas");signCv.width=1536;signCv.height=580;
+ const sg=signCv.getContext("2d");sg.fillStyle="#0d1c28";sg.fillRect(0,0,1536,580);
+ sg.strokeStyle="#e03a2c";sg.lineWidth=34;sg.strokeRect(18,18,1500,544);
+ sg.fillStyle="#ffffff";sg.textAlign="center";sg.font="900 178px Arial";sg.fillText("VOLTWORKS",768,205,1360);
+ sg.fillStyle="#ffb84d";sg.fillRect(64,258,1408,272);sg.font="900 132px Arial";sg.fillStyle="#0d1c28";sg.fillText("66 kV SUBSTATION",768,428,1320);
+ const signTex=new THREE.CanvasTexture(signCv);signTex.encoding=THREE.sRGBEncoding;
+ const signFace=new THREE.MeshBasicMaterial({map:signTex});
+ const sign=new THREE.Mesh(new THREE.BoxGeometry(12.8,4.85,.12),
+  [M.dark,M.dark,M.dark,M.dark,signFace,signFace]);
+ sign.position.set(0,4.35,-38.55);sign.castShadow=true;scene.add(sign);
+ [-5.9,5.9].forEach(dx=>{cyl(scene,.12,.12,7.0,dx,3.5,-38.55,postMat,10);
+  box(scene,.55,.3,.55,dx,.15,-38.55,M.concrete);});
+ box(scene,13.1,.16,.18,0,6.85,-38.55,postMat);box(scene,13.1,.16,.18,0,1.9,-38.55,postMat);
+ window.__walk4Ground={grass:true,gravel:true,road:true,externalRoad:true,gate:true,fence:true,tracks:4,kerbs:true,drainage:true,opaque:true};
+ for(let i=0;i<86;i++){const a=i/86*Math.PI*2+((i*13)%7)*.035,r=122+((i*37)%64),x=Math.cos(a)*r,z=20+Math.sin(a)*r*.82;
+  if(x>-72&&x<72&&z>-60&&z<100)continue;
+  const t=new THREE.Group(),seed=(i*29)%19,sc=.78+((i*17)%9)*.11,th=3.4+seed/7;
+  cyl(t,.3,.62,th,0,th/2,0,new THREE.MeshStandardMaterial({color:0x453322,roughness:.95}),9);
+  cyl(t,.85,.95,.14,0,.07,0,new THREE.MeshStandardMaterial({color:0x3d4a33,roughness:1}),12);
+  if(i%4===3){ /* conifer */
+   [[2.15,3.4,th+1.15],[1.65,2.9,th+2.65],[1.12,2.35,th+4.0]].forEach(([cr,ch,cy],j)=>{
+    const cone=new THREE.Mesh(new THREE.ConeGeometry(cr,ch,11),new THREE.MeshStandardMaterial({color:[0x102b18,0x183d20,0x0c2413][j],roughness:1,flatShading:true}));
+    cone.position.y=cy;cone.rotation.y=i+j;cone.castShadow=true;t.add(cone);});
+  }else{
+   const branches=4+(i%3);
+   for(let b=0;b<branches;b++){const ba=b/branches*Math.PI*2+i*.37,bl=1.15+((i+b*7)%5)*.28;
+    beam(t,[0,th*(.62+b*.07),0],[Math.cos(ba)*bl,th+0.75+b*.28,Math.sin(ba)*bl],.075,new THREE.MeshStandardMaterial({color:0x453322,roughness:.95}));}
+   const blobs=4+(i%3);
+   for(let b=0;b<blobs;b++){const ba=b/blobs*Math.PI*2+i*.53,br=b===0?0:1.05+((i+b)%4)*.3;
+    const tr2=(b===0?2.25:1.35)+((i*7+b*11)%6)*.16;
+    const s2=new THREE.Mesh(new THREE.IcosahedronGeometry(tr2,2),
+     new THREE.MeshStandardMaterial({color:[0x12331c,0x1d4423,0x0e2a16,0x274d27,0x173d26,0x2f552b][(i+b)%6],roughness:1,flatShading:true}));
+    s2.position.set(Math.cos(ba)*br,th+1.55+(b%3)*.62,Math.sin(ba)*br);
+    s2.scale.set(1+((i+b)%3)*.13,.72+((i+b)%4)*.09,.9+((b)%3)*.12);
+    s2.rotation.set(b*.61,i*.29,b*.43);s2.castShadow=true;t.add(s2);}
+  }
+  t.scale.setScalar(sc);t.rotation.y=i*.71;t.position.set(x,0,z);scene.add(t);}
+ const hillCv=document.createElement("canvas");hillCv.width=hillCv.height=512;
+ const hc=hillCv.getContext("2d");hc.fillStyle="#24452a";hc.fillRect(0,0,512,512);
+ for(let i=0;i<900;i++){const x=(i*83)%512,y=(i*149)%512,r=8+(i%9)*7;
+  hc.fillStyle=["rgba(24,58,32,.55)","rgba(52,88,48,.42)","rgba(16,42,25,.6)","rgba(76,102,58,.3)","rgba(38,70,44,.5)"][i%5];
+  hc.beginPath();hc.ellipse(x,y,r*1.7,r,(i%7)*.4,0,7);hc.fill();}
+ for(let i=0;i<9000;i++){hc.strokeStyle=["#173d22","#315c34","#476b3d","#102e19"][i%4];hc.lineWidth=1;
+  const x=(i*61)%512,y=(i*107)%512;hc.beginPath();hc.moveTo(x,y);hc.lineTo(x+2-(i%5),y-5-(i%7));hc.stroke();}
+ const hillTex=new THREE.CanvasTexture(hillCv);hillTex.wrapS=hillTex.wrapT=THREE.RepeatWrapping;
+ hillTex.repeat.set(7,3);hillTex.anisotropy=8;hillTex.encoding=THREE.sRGBEncoding;
+ const hillVegMats=[0x102b18,0x1a4022,0x274d27,0x0d2614].map(col=>
+  new THREE.MeshStandardMaterial({color:col,roughness:1,flatShading:true}));
+ [[-205,-205,150,0x18331e],[35,-285,185,0x1d3d23],[230,-190,140,0x162e1c],
+  [-285,35,155,0x1a3a21],[285,70,165,0x18331e],[-120,285,175,0x204226],[175,275,150,0x1a3820]
+ ].forEach(([x,z,r,col],hi)=>{
+  function hillGeo(rr,seed){const geo=new THREE.SphereGeometry(rr,44,24),pa=geo.attributes.position;
+   for(let vi=0;vi<pa.count;vi++){const vx=pa.getX(vi),vy=pa.getY(vi),vz=pa.getZ(vi);
+    const n=1+.16*Math.sin(vx*.045+seed)*Math.cos(vz*.05-seed)
+      +.1*Math.sin((vx+vz)*.09+seed*2)+.06*Math.sin(vy*.12-seed);
+    pa.setXYZ(vi,vx*n,vy*(vy>0?n:1),vz*n);}
+   geo.computeVertexNormals();return geo;}
+  const h=new THREE.Mesh(hillGeo(r,hi*1.7+1),
+   new THREE.MeshStandardMaterial({color:col,map:hillTex,bumpMap:hillTex,bumpScale:.7,roughness:1,flatShading:false}));
+  h.scale.set(1,.29+(hi%3)*.04,.8);h.position.set(x*1.08,-10,z*1.06);h.rotation.y=hi*.63;scene.add(h);
+  [[.72,.5,0x234a29],[.5,.68,0x2c5831],[.3,.84,0x38663c]].forEach(([rr,yy,cc],si)=>{
+   const shoulder=new THREE.Mesh(hillGeo(r*rr,hi*2.3+si),
+    new THREE.MeshStandardMaterial({color:cc,map:hillTex,bumpMap:hillTex,bumpScale:.55,roughness:1,flatShading:false}));
+   shoulder.scale.set(1,.26,.82);shoulder.position.set(x+(hi%2?18:-15),r*.34*yy-6,z-8);
+   shoulder.rotation.y=hi*.4+rr;scene.add(shoulder);});
+  for(let vi=0;vi<34;vi++){const va=(vi*2.399+hi*1.31)%(Math.PI*2),vr=.22+((vi*37+hi*11)%58)/100;
+   const dx=Math.cos(va)*r*vr,dz=Math.sin(va)*r*.8*vr;
+   const dome=Math.sqrt(Math.max(0,1-vr*vr));
+   const vy=-10+r*(.29+(hi%3)*.04)*dome;
+   if(vy<2)continue;
+   const veg=new THREE.Mesh(new THREE.IcosahedronGeometry(2.2+((vi*7+hi)%5)*.85,1),hillVegMats[(vi+hi)%4]);
+   veg.position.set(x*1.08+dx,vy+1.1,z*1.06+dz);
+   veg.scale.set(1.25,.62,1);veg.rotation.set(vi*.4,vi*.9,vi*.23);scene.add(veg);}});
+})();
+const nodeGroups={};G.nodes.forEach(n=>nodeGroups[n.id]=buildNode(n));
+
+/* Professional asset pass: Vinish CC BY 4.0 GLBs swap hero equipment.
+   Procedural model stays as fallback on any load failure. Clones share
+   geometry and materials. Materials join allMats so X-Ray ghosting works. */
+window.__walk4Assets={loaded:[],failed:[],placed:0};
+(function loadAssets(){
+ const MAP=[
+  {file:"assets/models/substation-power-transformer.glb",targets:[["T1",1.22,0],["T2",1.22,0]]},
+  {file:"assets/models/substation-circuit-breaker.glb",targets:[["BRK1",1.08,0],["BRK2",1.08,0],["TXB1",1.08,0],["TXB2",1.08,0],["BC",1.08,0]]},
+  {file:"assets/models/substation-disconnect-switch.glb",targets:[["ISO1",1,0],["ISO2",1,0],["SEL1A",1,0],["SEL2B",1,0],["SELT1",1,0],["SELT2",1,0]]},
+  {file:"assets/models/substation-gantry.glb",targets:[["GRID1",.82,0],["GRID2",.82,0]]},
+  {file:"assets/models/lattice-transmission-tower.glb",targets:[["__TOWER1",.62,0],["__TOWER2",.62,0]]}
+ ];
+ function place(root,id,scale,rotY){
+  const inst=root.clone(true);inst.scale.setScalar(scale);if(rotY)inst.rotation.y=rotY;
+  inst.updateMatrixWorld(true);
+  const bb=new THREE.Box3().setFromObject(inst),size=new THREE.Vector3();bb.getSize(size);
+  if(id.indexOf("__TOWER")===0){
+   inst.position.set(id==="__TOWER1"?-58:58,-bb.min.y,-52);
+   inst.traverse(o=>{o.userData.nodeId="GANTRY";if(o.isMesh){o.castShadow=o.receiveShadow=true;}});
+   scene.add(inst);window.__walk4Assets.placed++;return;
+  }
+  const g=nodeGroups[id];if(!g)return;
+  const n=G.nodes.find(v=>v.id===id),[x,z]=n.pos;
+  inst.position.set(x-(bb.min.x+bb.max.x)/2,-bb.min.y,z-(bb.min.z+bb.max.z)/2);
+  inst.traverse(o=>{o.userData.nodeId=id;
+   if(o.isMesh){o.castShadow=o.receiveShadow=true;
+    const mats=Array.isArray(o.material)?o.material:[o.material];
+    mats.forEach(m=>{if(m&&allMats.indexOf(m)<0){allMats.push(m);
+     if(typeof xray!=="undefined"&&xray){m.transparent=true;m.opacity=.45;m.depthWrite=false;m.needsUpdate=true;}}});}});
+  while(g.children.length)g.remove(g.children[0]);
+  g.add(inst);window.__walk4Assets.placed++;
+  if(typeof selected!=="undefined"&&selected===id&&typeof applySelHighlight==="function")applySelHighlight(id);
+ }
+ const sc=document.createElement("script");sc.src="assets/GLTFLoader.js";
+ sc.onerror=()=>{window.__walk4Assets.failed.push("GLTFLoader.js");};
+ sc.onload=()=>{
+  if(!window.THREE||!THREE.GLTFLoader){sc.onerror();return;}
+  const loader=new THREE.GLTFLoader();
+  MAP.forEach(item=>loader.load(item.file,gltf=>{
+   const root=gltf.scene;
+   root.traverse(o=>{if(o.isMesh&&o.material&&o.material.metalness!=null&&o.material.metalness>.4)o.material.metalness=.4;});
+   item.targets.forEach(t=>place(root,t[0],t[1],t[2]));
+   window.__walk4Assets.loaded.push(item.file);
+  },undefined,()=>window.__walk4Assets.failed.push(item.file)));
+ };
+ document.head.appendChild(sc);
+})();
+
+/* v4 identity and contact grounding overlays, persistent over GLB swaps */
+(function contactAO(){
+ const cv=document.createElement("canvas");cv.width=cv.height=128;const c=cv.getContext("2d");
+ const gr=c.createRadialGradient(64,64,8,64,64,64);
+ gr.addColorStop(0,"rgba(8,7,5,.66)");gr.addColorStop(.58,"rgba(8,7,5,.38)");gr.addColorStop(1,"rgba(12,10,7,0)");
+ c.fillStyle=gr;c.fillRect(0,0,128,128);
+ const tex=new THREE.CanvasTexture(cv);
+ G.nodes.forEach(n=>{if(n.type==="bus"||n.type==="gantry")return;
+  const big=n.type==="transformer"||n.type==="capacitor";
+  const m=new THREE.Mesh(new THREE.PlaneGeometry(big?15:8.5,big?11:7),
+   ghostFade(new THREE.MeshBasicMaterial({map:tex,depthWrite:false}),.52,.06));
+  m.rotation.x=-Math.PI/2;m.position.set(n.pos[0],.055,n.pos[1]);m.renderOrder=2;scene.add(m);});
+})();
+(function identityOverlays(){
+ const g=new THREE.Group();scene.add(g);
+ /* GRID1 and GRID2 strain strings ending on exact ribbon terminals */
+ ["GRID1","GRID2"].forEach(id=>{const n=N[id];
+  /* crossarm ties every strain string to the gantry at the exact terminal z */
+  beam(g,[n.pos[0]-4.6,12.15,-30.39],[n.pos[0]+4.6,12.15,-30.39],.11,M.steel);
+  beam(g,[n.pos[0]-4.6,12.15,-30.39],[n.pos[0]-4.6,10.9,-30.39],.07,M.steel);
+  beam(g,[n.pos[0]+4.6,12.15,-30.39],[n.pos[0]+4.6,10.9,-30.39],.07,M.steel);
+  [-2.46,0,2.46].forEach(off=>{const x=n.pos[0]+off;
+   beam(g,[x,12.15,-30.39],[x,10.21,-30.39],.06,M.dark);
+   for(let i=0;i<6;i++){cyl(g,.34,.34,.12,x,11.92-i*.29,-30.39,new THREE.MeshStandardMaterial({color:0x2e6b46,roughness:.35}),16);}
+   box(g,.72,.12,.46,x,10.21,-30.39,M.steel);
+   const clamp=new THREE.Mesh(new THREE.SphereGeometry(.16,14,12),M.copper);
+   clamp.position.set(x,10.21,-30.39);clamp.castShadow=true;g.add(clamp);
+   beam(g,[x,10.21,-30.39],[x,9.5,-30.39],.07,M.copper);beam(g,[x,11.35,-30.39],[x,10.9,-29.15],.045,M.steel);});});
+ /* Breaker interrupter heads: horizontal porcelain chambers, steel caps, palms */
+ ["BRK1","BRK2","TXB1","TXB2"].forEach(id=>{const n=N[id];
+  [-2.7,0,2.7].forEach(off=>{const x=n.pos[0]+off,z=n.pos[1];
+   const ch=cyl(g,.31,.31,3.05,x,6.09,z,M.porcelain,20);ch.rotation.x=Math.PI/2;
+   [-1.6,1.6].forEach(dz=>{const cap=cyl(g,.39,.39,.34,x,6.09,z+dz,M.steel,18);cap.rotation.x=Math.PI/2;
+    box(g,.58,.09,.44,x,6.09,z+dz,M.steel);});
+   for(let i=-2;i<=2;i++){const rib=new THREE.Mesh(new THREE.TorusGeometry(.335,.035,7,20),M.porcelain);
+    rib.position.set(x,6.09,z+i*.55);rib.castShadow=true;g.add(rib);}});});
+ /* CT live tank heads: horizontal tank, primary bar and terminal palms */
+ ["CT1","CT2"].forEach(id=>{const n=N[id];
+  [-1.2,0,1.2].forEach(off=>{const x=n.pos[0]+off,z=n.pos[1];
+   const head=cyl(g,.34,.34,1.9,x,4.35,z,M.tank,22);head.rotation.x=Math.PI/2;
+   [-.98,.98].forEach(dz=>{const cap=cyl(g,.38,.38,.16,x,4.35,z+dz,M.dark,20);cap.rotation.x=Math.PI/2;
+    box(g,.5,.08,.34,x,4.35,z+dz*.87,M.steel);});
+   beam(g,[x,4.35,z-1.05],[x,4.35,z+1.05],.055,M.copper);});});
+ /* CAP exact step landings: palm, dropper and fuse links to every can bushing */
+ [-3.1,0,3.1].forEach(off=>{const x=-28+off;
+  box(g,.72,.1,.5,x,4.55,65,M.steel);beam(g,[x,4.55,65],[x,4.2,65],.05,M.copper);
+  [-1.25,0,1.25].forEach(dz=>{beam(g,[x,4.55,65],[x,4.52,65+dz],.035,M.copper);
+   box(g,.3,.08,.3,x,4.52,65+dz,M.copper);});});
+ /* CAP BRK visible breaker under its tag: three phases on graph terminals.
+    Terminals a z57.9 and b z60.1, y3.68, phase x -30.7/-28/-25.3. */
+ (function capBreaker(){
+  const capG=new THREE.Group();g.add(capG);window.__walk4CapBreaker=capG;
+  plinth(capG,-28,59,8.6,5.2);
+  box(capG,7.8,.28,3.9,-28,1.18,59,M.dark);
+  [-3.4,3.4].forEach(dx=>[-1.7,1.7].forEach(dz=>beam(capG,[-28+dx,.3,59+dz],[-28+dx*.92,1.18,59+dz*.9],.09)));
+  box(capG,2.1,1.85,1.25,-28,1.05,59,M.blue);box(capG,2.25,.16,1.4,-28,2.05,59,M.dark);
+  box(capG,.9,.55,.08,-28,1.35,58.34,M.white);
+  [-2.7,0,2.7].forEach(off=>{const x=-28+off;
+   insulator(capG,x,1.32,59,2.02);
+   const ch=cyl(capG,.3,.3,2.2,x,3.68,59,M.porcelain,20);ch.rotation.x=Math.PI/2;
+   for(let i=-2;i<=2;i++){const rib=new THREE.Mesh(new THREE.TorusGeometry(.325,.035,7,20),M.porcelain);
+    rib.position.set(x,3.68,59+i*.42);rib.castShadow=true;capG.add(rib);}
+   [57.9,60.1].forEach(z=>{
+    const cap=cyl(capG,.38,.38,.3,x,3.68,z,M.steel,18);cap.rotation.x=Math.PI/2;
+    box(capG,.68,.1,.48,x,3.68,z,M.steel);
+    const clamp=new THREE.Mesh(new THREE.SphereGeometry(.19,14,12),M.copper);
+    clamp.position.set(x,3.68,z);clamp.castShadow=true;capG.add(clamp);
+    beam(capG,[x,3.68,z],[x,3.25,z],.05,M.copper);});
+  });
+ })();
+ /* MOTOR visible terminal bushings on cable box, exact graph terminals */
+ [-1.2,0,1.2].forEach(off=>{insulator(g,-6+off,1.55,63.8,1.0);
+  box(g,.5,.08,.34,-6+off,2.6,63.8,M.steel);});
+ /* Tower to gantry three phase conductors, catenary with sag */
+ [[-58,-22],[58,22]].forEach(([tx,gx])=>{
+  [-3.2,0,3.2].forEach((off,i)=>{
+   const a=new THREE.Vector3(tx+off,19.6-i*.7,-52);
+   const b=new THREE.Vector3(gx+off*.77,10.21,-30.39);
+   const mid=a.clone().lerp(b,.5);mid.y-=2.1;
+   const curve=new THREE.QuadraticBezierCurve3(a,mid,b);
+   const tube=new THREE.Mesh(new THREE.TubeGeometry(curve,36,.045,6),
+    new THREE.MeshStandardMaterial({color:0x1f252b,roughness:.45,metalness:.55}));
+   tube.castShadow=true;g.add(tube);
+   const clamp=new THREE.Mesh(new THREE.SphereGeometry(.14,12,10),M.steel);
+   clamp.position.copy(b);g.add(clamp);});});
+
+ /* v7 persistent terminal truth overlays: materials deliberately excluded
+    from allMats, so CAP frame, LV bushings and INC posts stay visible in X-Ray. */
+ const solidSteel=new THREE.MeshStandardMaterial({color:0x46525c,metalness:.65,roughness:.42});
+ const solidPorc=new THREE.MeshStandardMaterial({color:0x6b4636,roughness:.3});
+ const solidCopper=new THREE.MeshStandardMaterial({color:0xb9783f,metalness:.8,roughness:.3});
+ /* CAP support frame: legs, braces, rails under every can rack */
+ [-4.4,-1.5,1.5,4.4].forEach(dx=>[-1.9,1.9].forEach(dz=>{
+  beam(g,[-28+dx,.25,65+dz],[-28+dx,1.45,65+dz],.11,solidSteel);
+  beam(g,[-28+dx,.3,65-dz],[-28+dx,1.4,65+dz],.055,solidSteel);}));
+ [-1.9,1.9].forEach(dz=>beam(g,[-32.7,1.42,65+dz],[-23.3,1.42,65+dz],.09,solidSteel));
+ [-3.1,0,3.1].forEach(off=>{const x=-28+off;
+  beam(g,[x,1.42,63.1],[x,1.42,66.9],.08,solidSteel);
+  /* exact can terminal post: ribbon endpoint, palm, dropper to can bushings */
+  beam(g,[x,4.55,65],[x,3.9,65],.075,solidCopper);
+  box(g,.9,.12,.62,x,4.55,65,solidSteel);
+  const cc=new THREE.Mesh(new THREE.SphereGeometry(.24,16,12),solidCopper);
+  cc.position.set(x,4.55,65);cc.castShadow=true;g.add(cc);
+  [-1.25,0,1.25].forEach(dz=>{beam(g,[x,4.55,65],[x,4.47,65+dz],.05,solidCopper);
+   cyl(g,.13,.16,.55,x,4.2,65+dz,solidPorc,12);box(g,.42,.09,.42,x,4.47,65+dz,solidSteel);});});
+ beam(g,[-31.1,4.55,65],[-24.9,4.55,65],.075,solidCopper);
+ /* Transformer LV bushings at exact graph terminals, front tank edge */
+ ["T1","T2"].forEach(id=>{const n=N[id];
+  [-1.16,0,1.16].forEach(off=>{const x=n.pos[0]+off;
+   cyl(g,.2,.26,1.35,x,5.52,37.35,solidPorc,16);
+   [.18,.48,.78,1.08].forEach(dy=>cyl(g,.34,.34,.09,x,5.02+dy,37.35,solidPorc,16));
+   box(g,.62,.1,.46,x,6.2,37.35,solidSteel);
+   const cc=new THREE.Mesh(new THREE.SphereGeometry(.22,16,12),solidCopper);
+   cc.position.set(x,6.2,37.35);cc.castShadow=true;g.add(cc);
+   beam(g,[x,5.0,37.35],[x,4.55,36.4],.06,solidSteel);});});
+ /* INC1/INC2 terminal posts exact a/b, visible through ghost */
+ ["INC1","INC2"].forEach(id=>{const n=N[id];
+  [-.792,0,.792].forEach(off=>{const x=n.pos[0]+off;
+   [44.13,45.87].forEach(z=>{cyl(g,.15,.19,2.35,x,2.85,z,solidPorc,14);
+    [.35,.85,1.35,1.85].forEach(dy=>cyl(g,.27,.27,.08,x,1.85+dy,z,solidPorc,14));
+    box(g,.56,.1,.42,x,4.04,z,solidSteel);
+    const cc=new THREE.Mesh(new THREE.SphereGeometry(.2,14,12),solidCopper);
+    cc.position.set(x,4.04,z);g.add(cc);});
+   beam(g,[x,4.04,44.13],[x,4.04,45.87],.07,solidCopper);});});
+ window.__walk4V7={capFrame:true,capTerminals:3,lvBushings:6,incPosts:12,ghostOpacity:.45};
+window.__walk4V8={busTapDroppers:true,ghostFade:true,selectedBeacon:true,stopFraming:true,gravelStoneScale:true,treesVaried:true};
+window.__walk4V9={groundRestored:true,groundOpaqueInXray:true,beaconExactNode:true,busBeaconAtTap:true,busTapCollar:true,ribbonsParallel:true,stepInsideExitsXray:true};
+window.__walk4V10={beaconRadius:2.05,beaconExactNode:true,busBeaconAtRouteTapMidpoint:true,
+ panelSafeFraming:true,externalRoad:true,gate:true,hillsShaded:true,gravelVariation:true,
+ drainage:true,edgeBreakup:true,fenceBarbedStrands:3};
+ window.__walk4V11={groundBeaconRemoved:true,selectedModelHighlight:true,tagLeader:true,panelSafeFraming:true,gravelAggregate:true,drainageGrates:true,gateSign:true,hillsContrast:true,treesVaried:true};
+window.__walk4V12={busSelectionCyan:true,selectionTranslucent:true,leaderThickEndpoint:true,xrayNeighborTagsHidden:true,gateSignLarge:true,hillsTerrainShading:true,drainageBarredGrates:true};
+window.__walk4V13={gateSignBothFaces:true,busSelectionConductorsOnly:true,leaderTerminalAnchor:true,busFullExtentsFraming:true,hillsDisplacedTerrain:true,treesDarkerVaried:true,drainageFlushKerb:true,neighborTagsHidden:true};
+window.__walk4V14={busPanelSafeFraming:true,busDist:82,busAz:.10,busShift:.20,gateSignOverview:true,ribbonsThinner:true,ribbonRadius:.044,drainageBarsVisible:true};
+ window.__walk4V18={selectedSolidAllXray:true,capBrkOverlaySolid:true,busRailsOpaque:true,leaderDistinct:true,ribbonTerminationClear:true,hillsTextureVegetation:true,atmosphericFog:[185,640],treesVariedDark:true,grateDarkSteelRecessed:true,kerbShadowSofter:true};
+ window.__walk4V17={signSubtitleFit:true,busSegmentFraming:true,busSegmentDist:36,busCollarWidth:18.4,selCapBrkSolid:true,grateRecessedChannel:true,kerbConcrete:true,hillsSmooth:true,treesDetail:true,gravelHashScatter:true};
+ window.__walk4V16={busCentreFraming:true,busDist:84,busAz:.06,busShift:.14,busTapCollarBox:true,capBrkDist:24,capBrkCentred:true,gravelOverviewContrast:true,gravelRepeat:[17,20],signSubtitleLarger:true};
+ window.__walk4V15={lvBusTightFraming:true,lvBusDist:38,busTapMidpointTarget:true,busShift:.30,gateSignSubtitleBand:true,kerbLowered:true,gratesContinuousRaised:true,ribbonBendsSmooth:true,capBrkDist:35};
+ window.__walk4Identity={gridStrings:6,breakerHeads:12,ctHeads:6,capLandings:3,capBreakerPhases:3,towerConductors:6};
+})();
+/* conductors and X-Ray ribbons: endpoints are graph terminals, exactly */
+const PHASE_SPACING={"T1:hv":1.45,"T2:hv":1.45,"T1:lv":1.16,"T2:lv":1.16,"CAP:a":3.1,
+ "INC1:a":.792,"INC1:b":.792,"INC2:a":.792,"INC2:b":.792,"LVC:a":.864,"LVC:b":.864,
+ "MOTB:a":.696,"MOTB:b":.696,"LDB:a":.696,"LDB:b":.696,"AUXB:a":.696,"AUXB:b":.696,
+ "CAPB:a":2.7,"CAPB:b":2.7,"MOTOR:a":1.2,"LOAD:a":1.4,"BOARD:a":1.4,"AUXTX:a":1.2,"AUXTX:b":1.2,"ES1:a":1.2};
+/* GLB terminal truth, from vertex-cluster inspection of merged meshes:
+   transformer HV local x -1.189/0/1.189 y5.8 z0.35 scale1.22;
+   breaker local x -2.5/0/2.5 y5.642 z+-1.479 scale1.08;
+   disconnect local x -2.3/0/2.3 y4.68 z-0.60/+0.61 scale1;
+   gantry local x -3/0/3 y12.45 z0.5 scale0.82, bbox centre z offset applied. */
+const GLB_PHASE_SPACING={breaker:2.7,isolator:2.3,grid:2.46,ct:1.2,vt:1.2,arrester:1.2,earthswitch:0.66};
+window.__walk4TerminalAudit={source:"GLB vertex clusters",transformerHV:{localX:[-1.189,0,1.189],localY:5.8,localZ:0.35,scale:1.22,worldSpacing:1.45,worldY:7.08},
+ breaker:{localX:[-2.5,0,2.5],localY:5.642,localZ:[-1.479,1.479],scale:1.08,worldSpacing:2.7,worldY:6.09},
+ disconnect:{localX:[-2.3,0,2.3],localY:4.68,localZ:[-0.6,0.61],scale:1,worldSpacing:2.3,worldY:4.68},
+ gantry:{localX:[-3,0,3],localY:12.45,localZ:0.5,scale:0.82,worldSpacing:2.46,worldY:10.21}};
+function phasePoint(node,termName,idx){
+ const t=node.term[termName],off=(idx-1)*(PHASE_SPACING[node.id+":"+termName]||GLB_PHASE_SPACING[node.type]||1.2);
+ /* Visible model truth: busbar phases run along x at z offsets 1.2 m.
+    Equipment phases are x offsets. No diagonal phase offsets anywhere. */
+ if(node.type==="bus")return[t[0],t[1],t[2]+off];
+ return[t[0]+off,t[1],t[2]];
+}
+const MODEL_TERMINALS={};
+G.nodes.forEach(n=>{MODEL_TERMINALS[n.id]={};
+ Object.keys(n.term).forEach(t=>{MODEL_TERMINALS[n.id][t]=[0,1,2].map(i=>phasePoint(n,t,i));});});
+function tapPoint(e,side,idx){
+ /* Bus tap truth: tap x equals the connected equipment phase x, z equals
+    that phase bus conductor z. Each phase drops vertically onto its own
+    conductor, so ribbons never converge or cross another phase to tap. */
+ const id=side==="from"?e.from:e.to,term=side==="from"?e.fromTerm:e.toTerm;
+ const otherId=side==="from"?e.to:e.from,otherTerm=side==="from"?e.toTerm:e.fromTerm;
+ const n=N[id];
+ if(n.type!=="bus")return phasePoint(n,term,idx);
+ const o=phasePoint(N[otherId],otherTerm,idx),t=n.term[term];
+ return[o[0],t[1],t[2]+(idx-1)*1.2];
+}
+function routePoints(e,idx){
+ const A=new THREE.Vector3(...tapPoint(e,"from",idx)),B=new THREE.Vector3(...tapPoint(e,"to",idx));
+ const span=A.distanceTo(B),sag=Math.min(1.1,span*.03);
+ const mid=A.clone().lerp(B,.5);mid.y=Math.max(A.y,B.y)+Math.min(1.6,span*.08)-sag;
+ const q1=A.clone().lerp(B,.22);q1.y=A.y+(mid.y-A.y)*.55;
+ const q2=A.clone().lerp(B,.78);q2.y=B.y+(mid.y-B.y)*.55;
+ const lift=Math.min(1.9,Math.max(.7,span*.09));
+ const raw=[0,.12,.28,.5,.72,.88,1].map(t=>{
+  const pt=A.clone().lerp(B,t);
+  pt.y=A.y+(B.y-A.y)*t+Math.sin(Math.PI*t)*lift-sag*Math.sin(Math.PI*t)*.4;
+  return pt;});
+ const curve=new THREE.CatmullRomCurve3(raw,false,"catmullrom",.5);
+ const pts=curve.getPoints(48);pts[0]=A;pts[pts.length-1]=B;
+ return pts;
+}
+const conductorGroup=new THREE.Group(),ribbonGroup=new THREE.Group();ribbonGroup.visible=false;
+scene.add(conductorGroup,ribbonGroup);
+const routeEdgeIds=new Set();
+for(let i=0;i<G.routeT1.length-1;i++){const a=G.routeT1[i],b=G.routeT1[i+1];
+ const e=G.edges.find(e=>(e.from===a&&e.to===b)||(e.from===b&&e.to===a));if(e)routeEdgeIds.add(e.id);}
+G.edges.filter(e=>e.kind==="power").forEach(e=>{
+ [0,1,2].forEach(idx=>{
+  const pts=routePoints(e,idx);
+  const tube=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),32,.052,7),
+   new THREE.MeshStandardMaterial({color:0x10151b,roughness:.42,metalness:.55}));
+  conductorGroup.add(tube);
+  if(routeEdgeIds.has(e.id)){
+   const rib=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),40,.05,8),
+    new THREE.MeshBasicMaterial({color:0xff8c1a,transparent:true,opacity:.92,depthTest:false}));
+   rib.renderOrder=999;
+   rib.userData={edge:e.id,idx,from:pts[0].toArray(),to:pts[pts.length-1].toArray()};
+   ribbonGroup.add(rib);
+   [pts[0],pts[pts.length-1]].forEach(p=>{
+    const clamp=new THREE.Mesh(new THREE.SphereGeometry(.23,16,12),
+     new THREE.MeshBasicMaterial({color:0xff8c1a,depthTest:false}));
+    clamp.position.copy(p);clamp.renderOrder=1000;clamp.userData={clamp:true};ribbonGroup.add(clamp);
+    const core=new THREE.Mesh(new THREE.SphereGeometry(.105,14,10),
+     new THREE.MeshBasicMaterial({color:0xffffff,depthTest:false}));
+    core.position.copy(p);core.renderOrder=1001;core.userData={clampCore:true};ribbonGroup.add(core);});
+  }
+ });
+});
+/* earth switch lead: ISO1 terminal to ES1 hinge, single visible conductor */
+(function earthLead(){const a=N.ISO1.term.a,b=N.ES1.term.a;
+ const pts=[new THREE.Vector3(a[0],a[1],a[2]),new THREE.Vector3(-25,4.75,-14.5),new THREE.Vector3(b[0],b[1],b[2])];
+ const tube=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),24,.04,7),M.copper);
+ tube.castShadow=true;conductorGroup.add(tube);})();
+/* terminal hardware: small aluminium palms snapped on every power terminal */
+(function terminalClamps(){
+ const seen=new Set();
+ G.edges.filter(e=>e.kind==="power").forEach(e=>{
+  [["from",e.from,e.fromTerm],["to",e.to,e.toTerm]].forEach(([side,id,term])=>{
+   [0,1,2].forEach(idx=>{
+    const p=tapPoint(e,side,idx),k=p.map(v=>v.toFixed(2)).join(",");
+    if(seen.has(k))return;seen.add(k);
+    const palm=new THREE.Mesh(new THREE.BoxGeometry(.56,.09,.4),M.steel);
+    palm.position.set(p[0],p[1],p[2]);palm.castShadow=true;scene.add(palm);
+    const clamp=new THREE.Mesh(new THREE.SphereGeometry(.2,16,12),M.copper);
+    clamp.position.set(p[0],p[1],p[2]);clamp.castShadow=true;scene.add(clamp);
+    const stub=new THREE.Mesh(new THREE.CylinderGeometry(.06,.06,.62,8),M.copper);
+    stub.position.set(p[0],p[1]-.31,p[2]);stub.castShadow=true;scene.add(stub);
+    const n=N[id];beam(scene,[p[0],p[1]-.08,p[2]],[n.pos[0]+(p[0]-n.pos[0])*.72,Math.max(.5,p[1]-.75),n.pos[1]+(p[2]-n.pos[1])*.72],.045,M.copper);
+    if(N[id].type==="bus"){
+     /* solid bus tap: collar wraps the phase conductor, jaw blocks flank it,
+        dropper stem rises to the ribbon approach, sphere marks exact tap */
+     const tapSteel=new THREE.MeshStandardMaterial({color:0x39434c,metalness:.7,roughness:.35});
+     const tapCopper=new THREE.MeshStandardMaterial({color:0xc47b35,metalness:.85,roughness:.28});
+     const collar=new THREE.Mesh(new THREE.TorusGeometry(.23,.1,12,24),tapCopper);
+     collar.position.set(p[0],p[1],p[2]);collar.rotation.y=Math.PI/2;collar.castShadow=true;scene.add(collar);
+     [-.34,.34].forEach(dy=>{const jaw=new THREE.Mesh(new THREE.BoxGeometry(.78,.13,.56),tapSteel);
+      jaw.position.set(p[0],p[1]+dy,p[2]);jaw.castShadow=true;scene.add(jaw);});
+     [-.3,.3].forEach(dx=>beam(scene,[p[0]+dx,p[1]-.34,p[2]],[p[0]+dx,p[1]+.34,p[2]],.045,tapSteel));
+     beam(scene,[p[0],p[1]+.3,p[2]],[p[0],p[1]+1.55,p[2]],.07,tapCopper);
+     const top=new THREE.Mesh(new THREE.SphereGeometry(.15,16,12),tapCopper);
+     top.position.set(p[0],p[1]+1.55,p[2]);scene.add(top);}
+   });});});
+ window.__walk4TerminalHardware=[...seen];console.log("[walk4 terminals]",seen.size,"visible phase terminal clamps snapped");
+})();
+/* orange route continuity across busbars: entry terminal to exit terminal per phase */
+(function busRouteSegments(){
+ for(let i=1;i<G.routeT1.length-1;i++){
+  const mid=N[G.routeT1[i]];if(mid.type!=="bus")continue;
+  const eIn=G.edges.find(e=>(e.from===G.routeT1[i-1]&&e.to===mid.id)||(e.to===G.routeT1[i-1]&&e.from===mid.id));
+  const eOut=G.edges.find(e=>(e.from===mid.id&&e.to===G.routeT1[i+1])||(e.to===mid.id&&e.from===G.routeT1[i+1]));
+  if(!eIn||!eOut)continue;
+  const tIn=eIn.from===mid.id?eIn.fromTerm:eIn.toTerm;
+  const tOut=eOut.from===mid.id?eOut.fromTerm:eOut.toTerm;
+  [0,1,2].forEach(idx=>{
+   const a=tapPoint(eIn,eIn.from===mid.id?"from":"to",idx);
+   const b=tapPoint(eOut,eOut.from===mid.id?"from":"to",idx);
+   if(Math.hypot(b[0]-a[0],b[1]-a[1],b[2]-a[2])<.01)return;
+   const seg=new THREE.Mesh(new THREE.TubeGeometry(
+    new THREE.CatmullRomCurve3([new THREE.Vector3(...a),new THREE.Vector3(...b)]),8,.052,8),
+    new THREE.MeshBasicMaterial({color:0xff8c1a,transparent:true,opacity:.95,depthTest:false}));
+   seg.renderOrder=999;seg.userData={busSegment:mid.id,idx};ribbonGroup.add(seg);});
+ }
+ console.log("[walk2 route] busbar segments",
+  ribbonGroup.children.filter(r=>r.userData.busSegment).length);
+})();
+/* No continuous overlay tube: per-edge ribbons plus bus segments already meet
+   exactly at terminals (clamp spheres cover joints). The old overlay duplicated
+   points at the BUS A tee (entry equals exit) and triple-stacked tubes, which
+   twisted frames at the kink into a tangle. One ribbon per phase per edge. */
+/* phase order audit: plan-view polylines per phase must never cross, and phase
+   offset order at every bus tee must stay monotonic (idx 0,1,2 same side). */
+(function auditPhaseOrder(){
+ const lines=[0,1,2].map(idx=>{
+  const pts=[];
+  for(let i=0;i<G.routeT1.length-1;i++){
+   const a=G.routeT1[i],b=G.routeT1[i+1];
+   const e=G.edges.find(e=>(e.from===a&&e.to===b)||(e.from===b&&e.to===a));
+   if(!e)continue;
+   let ep=routePoints(e,idx);if(e.from!==a)ep=[...ep].reverse();
+   ep.forEach(pt=>{if(!pts.length||pts[pts.length-1].distanceTo(pt)>.01)pts.push(pt);});
+   const mid=N[b];
+   if(mid.type==="bus"&&i+2<G.routeT1.length){
+    const eOut=G.edges.find(e=>(e.from===b&&e.to===G.routeT1[i+2])||(e.to===b&&e.from===G.routeT1[i+2]));
+    if(eOut){const tOut=eOut.from===b?eOut.fromTerm:eOut.toTerm;
+     const exit=new THREE.Vector3(...tapPoint(eOut,eOut.from===mid.id?"from":"to",idx));
+     if(pts[pts.length-1].distanceTo(exit)>.01)pts.push(exit);}}}
+  return pts;});
+ const segInt=(a,b,c,d)=>{
+  const r=[b.x-a.x,b.z-a.z],s=[d.x-c.x,d.z-c.z];
+  const den=r[0]*s[1]-r[1]*s[0];if(Math.abs(den)<1e-9)return false;
+  const t=((c.x-a.x)*s[1]-(c.z-a.z)*s[0])/den;
+  const u=((c.x-a.x)*r[1]-(c.z-a.z)*r[0])/den;
+  return t>.001&&t<.999&&u>.001&&u<.999;};
+ let crossings=0;
+ for(let i=0;i<3;i++)for(let j=i+1;j<3;j++)
+  for(let a=0;a<lines[i].length-1;a++)for(let b=0;b<lines[j].length-1;b++)
+   if(segInt(lines[i][a],lines[i][a+1],lines[j][b],lines[j][b+1]))crossings++;
+ let mono=true;
+ G.routeT1.forEach(id=>{const n=N[id];if(n.type!=="bus")return;
+  Object.keys(n.term).forEach(t=>{
+   const offs=[0,1,2].map(idx=>phasePoint(n,t,idx)[2]-n.term[t][2]);
+   if(!(offs[0]<offs[1]&&offs[1]<offs[2]))mono=false;});});
+ console.log("[walk2 phases] crossings",crossings,"bus tee order monotonic",mono,
+  "points per phase",lines.map(l=>l.length).join("/"));
+})();
+/* ribbon endpoint audit: exact phase terminal, zero tolerance beyond float noise */
+(function auditRibbons(){
+ let bad=0,maxErr=0,count=0;
+ ribbonGroup.children.filter(r=>r.userData.edge).forEach(r=>{count++;
+  const e=G.edges.find(x=>x.id===r.userData.edge);
+  const a=tapPoint(e,"from",r.userData.idx);
+  const b=tapPoint(e,"to",r.userData.idx);
+  const err=Math.max(...r.userData.from.map((v,i)=>Math.abs(v-a[i])),
+                     ...r.userData.to.map((v,i)=>Math.abs(v-b[i])));
+  maxErr=Math.max(maxErr,err);if(err>.001)bad++;});
+ console.log("[walk2 ribbons]",count,"ribbons, endpoint errors",bad,"max err m",maxErr.toFixed(4));
+})();
+
+(function auditAllEndpoints(){
+ let count=0,bad=0,maxErr=0;const hardware=new Set(window.__walk4TerminalHardware||[]);
+ G.edges.filter(e=>e.kind==="power").forEach(e=>{
+  [["from",e.from,e.fromTerm],["to",e.to,e.toTerm]].forEach(([side,id,term])=>{
+   [0,1,2].forEach(idx=>{count++;
+    const p=tapPoint(e,side,idx),m=N[id].type==="bus"?p:MODEL_TERMINALS[id][term][idx];
+    const err=Math.hypot(p[0]-m[0],p[1]-m[1],p[2]-m[2]);
+    maxErr=Math.max(maxErr,err);
+    if(err>.001||!hardware.has(p.map(v=>v.toFixed(2)).join(",")))bad++;});});});
+ window.__walk4EndpointAudit={powerEndpoints:count,errors:bad,maxErrM:maxErr,
+  routeStops:G.routeT1.slice(),hardware:hardware.size};
+ console.log("[walk4 endpoint audit]",count,"power endpoints, errors",bad,"max err m",maxErr.toFixed(4),
+  "route stops",G.routeT1.join(">"));
+})();
+(function auditGlbTerminals(){
+ const checks=[
+  ["T1 HV spacing",phasePoint(N.T1,"hv",2)[0]-phasePoint(N.T1,"hv",0)[0],2.9],
+  ["T1 HV y",phasePoint(N.T1,"hv",1)[1],7.08],
+  ["BRK1 spacing",phasePoint(N.BRK1,"a",2)[0]-phasePoint(N.BRK1,"a",0)[0],5.4],
+  ["ISO1 spacing",phasePoint(N.ISO1,"a",2)[0]-phasePoint(N.ISO1,"a",0)[0],4.6],
+  ["GRID1 spacing",phasePoint(N.GRID1,"b",2)[0]-phasePoint(N.GRID1,"b",0)[0],4.92]];
+ const bad=checks.filter(c=>Math.abs(c[1]-c[2])>.011);
+ window.__walk4TerminalAudit.checks=checks;window.__walk4TerminalAudit.errors=bad;
+ console.log("[walk4 terminals]",checks.map(c=>c[0]+"="+c[1].toFixed(3)).join(" "),"errors",bad.length);
+})();
+/* Module 4: camera, tags, selection, search, SLD, X-Ray */
+let target=new THREE.Vector3(0,2,19),az=.58,pol=.94,dist=155,tween=null;
+function homeDist(){const a=innerWidth/innerHeight;return Math.min(205,Math.max(148,168/Math.max(.55,a)));}
+function applyCam(){camera.position.set(target.x+dist*Math.sin(pol)*Math.sin(az),
+ target.y+dist*Math.cos(pol),target.z+dist*Math.sin(pol)*Math.cos(az));camera.lookAt(target);}
+const FLY_PITCH_MAX=35*Math.PI/180;function clampFlyPitch(v){return Math.max(-FLY_PITCH_MAX,Math.min(FLY_PITCH_MAX,v));}
+function flyTo(t,d){if(mode!=='orbit'){const eye=mode==='walk'?1.7:Math.max(4,t.y+7);pos.set(t.x+9,eye,t.z+11);const f=t.clone().sub(pos);yaw=Math.atan2(f.x,f.z);const raw=Math.asin(Math.max(-1,Math.min(1,f.y/Math.max(1,f.length()))));pitch=mode==='fly'?clampFlyPitch(raw):Math.max(-1.1,Math.min(1.1,raw));return;}tween={t0:performance.now(),fromT:target.clone(),toT:t,fromD:dist,toD:d||42,fromAz:az,toAz:az,fromPol:pol,toPol:pol};}
+function flyView(t,d,toAz,toPol,shiftFrac){
+ /* shift target toward camera-right so subject sits left of the right panel;
+    bus stops shift further so the full 72 m bus clears the 440 px panel */
+ const dd=d||32,right=new THREE.Vector3(Math.cos(toAz),0,-Math.sin(toAz));
+ const shifted=t.clone().addScaledVector(right,innerWidth>900?dd*(shiftFrac!=null?shiftFrac:.10):0);
+ if(mode!=='orbit'){flyTo(t,d);return;}
+ tween={t0:performance.now(),fromT:target.clone(),toT:shifted,fromD:dist,toD:dd,
+  fromAz:az,toAz:toAz,fromPol:pol,toPol:toPol};
+}
+let drag=null,moved=0;
+renderer.domElement.addEventListener("pointerdown",e=>{drag=[e.clientX,e.clientY];moved=0;});
+addEventListener("pointermove",e=>{if(!drag)return;const dx=e.clientX-drag[0],dy=e.clientY-drag[1];moved+=Math.abs(dx)+Math.abs(dy);
+ if(mode==='orbit'){az-=dx*.005;pol=Math.max(.25,Math.min(1.45,pol-dy*.005));}else if(mode==='fly'){yaw-=dx*.0018;pitch=clampFlyPitch(pitch-dy*.0014);}else{yaw-=dx*.0032;pitch=Math.max(-.95,Math.min(.95,pitch-dy*.0026));}drag=[e.clientX,e.clientY];});
+addEventListener("pointerup",e=>{if(drag&&moved<6)pick(e);drag=null;});
+addEventListener("wheel",e=>{if(mode==="orbit")dist=Math.max(14,Math.min(215,dist+e.deltaY*.06));},{passive:true});
+const ray=new THREE.Raycaster();
+function pick(e){const m=new THREE.Vector2(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight)*2+1);
+ ray.setFromCamera(m,camera);const hit=ray.intersectObjects(Object.values(nodeGroups),true)[0];
+ if(hit&&hit.object.userData.nodeId)select(hit.object.userData.nodeId,mode==='orbit');}
+const tagEls={};
+G.nodes.forEach(n=>{const el=document.createElement("button");el.className="tag";el.textContent=n.tag;
+ el.onclick=()=>select(n.id,mode==='orbit');document.getElementById("tags").appendChild(el);tagEls[n.id]=el;});
+const tagHeight={transformer:8.05,gantry:13.6,grid:13.4,bus:8.8,capacitor:5.35,breaker:7.0,isolator:5.55,earthswitch:6.9,ct:5.85,vt:5.9,arrester:6.0,auxtx:5.2,board:5,motor:4.4,load:5,ngr:3.6};
+const tagAnchorX={BUSA:-16,BUSB:16,LVBUSA:-16,LVBUSB:16,BC:0,LVC:0};
+let tagFrame=0;const occludedTags=new Set();
+function drawTags(){tagFrame++;
+ const v=new THREE.Vector3(),panel=document.getElementById("panel");
+ const panelOpen=panel.style.display==="block";
+ const panelRect=panelOpen?panel.getBoundingClientRect():null;
+ const major=["T1","T2","BUSA","BUSB","GRID1","GRID2","CAP","GANTRY"];
+ const medium=[...major,"BRK1","BRK2","ISO1","ISO2","INC1","INC2","LVBUSA","LVBUSB","MOTOR","LOAD","AUXTX","BOARD","BC","LVC"];
+ const cand=[];
+ G.nodes.forEach(n=>{
+  const ax=tagAnchorX[n.id]!==undefined?tagAnchorX[n.id]:n.pos[0];
+  const ay=n.id==="CAPB"?5.05:(n.type==="bus"&&n.sheet==="E102"?6.6:(tagHeight[n.type]||7.6));
+  const wp=new THREE.Vector3(ax,ay,n.pos[1]);
+  const toCam=camera.position.clone().sub(wp);
+  const fwd=new THREE.Vector3();camera.getWorldDirection(fwd);
+  v.copy(wp).project(camera);
+  const sx=(v.x*.5+.5)*innerWidth,sy=(-v.y*.5+.5)*innerHeight;
+  const d=camera.position.distanceTo(new THREE.Vector3(n.pos[0],0,n.pos[1]));
+  let show=v.z<1&&fwd.dot(toCam)<0&&d<215;
+  if(typeof xray!=="undefined"&&xray&&n.id!==selected)show=false;
+  if(document.body.classList.contains("fp")){
+   show=show&&d<68&&(major.includes(n.id)||medium.includes(n.id)||n.id===selected);
+   if(show&&n.id!==selected&&tagFrame%6===0){
+    const dir=wp.clone().sub(camera.position),distTo=dir.length();
+    ray.set(camera.position,dir.normalize());ray.far=distTo-2.2;
+    const hit=ray.intersectObjects(Object.values(nodeGroups),true)
+      .find(h=>h.object.userData.nodeId&&h.object.userData.nodeId!==n.id);
+    if(hit)occludedTags.add(n.id);else occludedTags.delete(n.id);}
+   if(occludedTags.has(n.id)&&n.id!==selected)show=false;}
+  else if(dist>112)show=show&&(major.includes(n.id)||n.id===selected);
+  else if(dist>58)show=show&&(medium.includes(n.id)||n.id===selected);
+  if(sx<44||sx>innerWidth-44||sy<68||sy>innerHeight-44)show=false;
+  if(panelRect&&sx>panelRect.left-70&&sx<panelRect.right+10&&sy>panelRect.top-34&&sy<panelRect.bottom+10)show=false;
+  const el=tagEls[n.id];
+  if(!show){el.style.display="none";return;}
+  const w=n.tag.length*7.4+22,h=25;
+  const pri=n.id===selected?0:major.includes(n.id)?1:medium.includes(n.id)?2:3;
+  cand.push({n,el,sx,sy,w,h,pri,d});});
+ cand.sort((a,b)=>a.pri-b.pri||a.d-b.d);
+ const placed=[];
+ cand.forEach(c=>{
+  const box={x:c.sx-c.w/2,y:c.sy-c.h,w:c.w,h:c.h};
+  const clash=placed.some(p=>box.x<p.x+p.w+4&&p.x<box.x+box.w+4&&box.y<p.y+p.h+3&&p.y<box.y+box.h+3);
+  if(clash&&c.n.id!==selected){c.el.style.display="none";return;}
+  placed.push(box);
+  c.el.style.display="block";c.el.style.left=c.sx+"px";c.el.style.top=c.sy+"px";
+  c.el.style.fontSize=(c.d<55?13:12)+"px";c.el.classList.toggle("sel",c.n.id===selected);});
+}
+let selected=null,xray=false,routeStep=0,homeOverview=true;
+const selHighlight=new THREE.Group();selHighlight.visible=false;scene.add(selHighlight);
+let selFocus={x:0,z:0};
+function clearSelHighlight(){while(selHighlight.children.length){const o=selHighlight.children[0];
+ selHighlight.remove(o);o.traverse(m=>{if(m.material&&m.material.userData.selMat)m.material.dispose();});}
+ selHighlight.visible=false;}
+function applySelHighlight(id){
+ clearSelHighlight();const n=N[id],g=nodeGroups[id];if(!n||!g)return;
+ const orange=new THREE.MeshBasicMaterial({color:0x00d5ff,transparent:true,opacity:n.type==="bus"?.92:.13,depthTest:false});
+ orange.userData.selMat=true;
+ const edgeMat=new THREE.LineBasicMaterial({color:0x00e5ff,transparent:true,opacity:1,depthTest:false});
+ edgeMat.userData.selMat=true;
+ g.updateMatrixWorld(true);
+ const meshes=[];g.traverse(o=>{if(o.isMesh)meshes.push(o);});
+ const isBus=n.type==="bus",by=isBus?(n.sheet==="E101"?6.55:4.55):0;
+ if(isBus){const railMat=new THREE.MeshBasicMaterial({color:0x00d5ff,depthTest:false});
+  railMat.userData.selMat=true;
+  [-1.2,0,1.2].forEach(dz=>{
+   const tube=beam(selHighlight,[selFocus.x-9,by,n.pos[1]+dz],[selFocus.x+9,by,n.pos[1]+dz],.17,railMat);
+   tube.renderOrder=990;});
+  const tapBox=new THREE.Box3(new THREE.Vector3(selFocus.x-9.2,.1,n.pos[1]-2.1),
+   new THREE.Vector3(selFocus.x+9.2,by+.9,n.pos[1]+2.1));
+  const tapHelper=new THREE.Box3Helper(tapBox,0x00e5ff);tapHelper.material=edgeMat;
+  tapHelper.renderOrder=991;selHighlight.add(tapHelper);}
+ else meshes.forEach(o=>{
+  if(xray){
+   const solidMat=Array.isArray(o.material)?o.material.map(m=>{const c=m.clone();c.transparent=false;c.opacity=1;c.depthWrite=true;c.userData.selMat=true;return c;})
+    :(()=>{const c=o.material.clone();c.transparent=false;c.opacity=1;c.depthWrite=true;c.userData.selMat=true;return c;})();
+   const solid=new THREE.Mesh(o.geometry,solidMat);
+   o.matrixWorld.decompose(solid.position,solid.quaternion,solid.scale);
+   solid.scale.multiplyScalar(1.012);solid.renderOrder=989;selHighlight.add(solid);}
+  const clone=new THREE.Mesh(o.geometry,orange);
+  o.matrixWorld.decompose(clone.position,clone.quaternion,clone.scale);
+  clone.scale.multiplyScalar(1.025);clone.renderOrder=990;selHighlight.add(clone);});
+ if(xray&&id==="CAPB"&&window.__walk4CapBreaker){
+  window.__walk4CapBreaker.updateMatrixWorld(true);
+  window.__walk4CapBreaker.traverse(o=>{if(!o.isMesh)return;
+   const solidMat=Array.isArray(o.material)?o.material.map(m=>{const c=m.clone();c.transparent=false;c.opacity=1;c.depthWrite=true;c.userData.selMat=true;return c;})
+    :(()=>{const c=o.material.clone();c.transparent=false;c.opacity=1;c.depthWrite=true;c.userData.selMat=true;return c;})();
+   const solid=new THREE.Mesh(o.geometry,solidMat);
+   o.matrixWorld.decompose(solid.position,solid.quaternion,solid.scale);
+   solid.scale.multiplyScalar(1.008);solid.renderOrder=989;selHighlight.add(solid);});}
+ const bb=new THREE.Box3().setFromObject(g);
+ if(isFinite(bb.min.x)){
+  if(!isBus){const helper=new THREE.Box3Helper(bb,0x00e5ff);helper.material=edgeMat;helper.renderOrder=991;
+   selHighlight.add(helper);}
+  const cx=(bb.min.x+bb.max.x)/2,cz=(bb.min.z+bb.max.z)/2;
+  selFocus={x:isBus?selFocus.x:cx,z:isBus?selFocus.z:cz};
+  const ax=tagAnchorX[id]!==undefined?tagAnchorX[id]:n.pos[0];
+  const ay=id==="CAPB"?5.05:(isBus&&n.sheet==="E102"?6.6:(tagHeight[n.type]||7.6));
+  const termPts=n.term?Object.values(n.term):[];
+  const top=isBus?new THREE.Vector3(selFocus.x,by,selFocus.z)
+   :(termPts.length?new THREE.Vector3(termPts[0][0],termPts[0][1],termPts[0][2])
+     :new THREE.Vector3(cx,bb.max.y-.1,cz));
+  const anchor=new THREE.Vector3(ax+(ax<=top.x?-1.7:1.7),ay+.85,n.pos[1]);
+  const leaderMat=new THREE.MeshBasicMaterial({color:0x00e5ff,transparent:true,opacity:.95,depthTest:false});
+  leaderMat.userData.selMat=true;
+  const haloMat=new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.38,depthTest:false});
+  haloMat.userData.selMat=true;
+  const halo=beam(selHighlight,[anchor.x,anchor.y,anchor.z],[top.x,top.y,top.z],.13,haloMat);
+  halo.renderOrder=991;
+  const leader=beam(selHighlight,[anchor.x,anchor.y,anchor.z],[top.x,top.y,top.z],.075,leaderMat);
+  leader.renderOrder=992;
+  const dot=new THREE.Mesh(new THREE.SphereGeometry(.34,18,14),
+   new THREE.MeshBasicMaterial({color:0x00e5ff,depthTest:false}));
+  dot.material.userData.selMat=true;dot.position.copy(top);dot.renderOrder=993;selHighlight.add(dot);}
+ selHighlight.visible=true;selHighlight.userData={node:id};}
+let liveTimer=null,liveState={};
+function loadPct(){return 62+Math.sin(Date.now()/1000*.11)*4;}
+function deviceCurrent(n){
+ const lp=loadPct(),hv=66*lp/100,lv=394*lp/100;
+ if(n.type==="earthswitch")return 0;
+ if(n.id==="LVC")return 0;
+ if(["CAPB","CAP"].includes(n.id))return 62;
+ if(["MOTB","MOTOR"].includes(n.id))return 108;
+ if(["LDB","LOAD"].includes(n.id))return 126;
+ if(["AUXB","AUXTX","BOARD"].includes(n.id))return 5.3;
+ if(n.sheet==="E102")return lv;
+ return hv;
+}
+function liveValues(n){
+ const t=Date.now()/1000,w=(a,b,f)=>a+Math.sin(t*f+n.pos[0])*b,lp=loadPct();
+ const kv=n.sheet==="E101"?66:11,cur=deviceCurrent(n);
+ const open=n.type==="earthswitch"||n.id==="LVC";
+ if(n.type==="transformer")return[["Load",lp.toFixed(1)+" %"],["Oil temp",(42+lp*.26).toFixed(1)+" C"],["HV current",(66*lp/100).toFixed(1)+" A"],["LV current",(394*lp/100).toFixed(0)+" A"]];
+ if(n.type==="earthswitch")return[["State","Open"],["Current","0.0 A"],["Fixed contact","Energised side"],["Earth strap","Connected"]];
+ if(n.type==="capacitor")return[["Output","1200 kvar"],["Steps in","3 of 4"],["Bus voltage",w(11.02,.08,.1).toFixed(2)+" kV"],["Current",cur.toFixed(1)+" A"]];
+ if(n.type==="bus")return[["Voltage",w(kv,kv*.006,.1).toFixed(2)+" kV"],["Load",cur.toFixed(0)+" A"],["Frequency",w(50,.04,.2).toFixed(2)+" Hz"],["State","Energised"]];
+ if(n.type==="motor")return[["Power","1.72 MW"],["Current",cur.toFixed(0)+" A"],["Speed",w(1486,4,.3).toFixed(0)+" rpm"],["State","Running"]];
+ if(n.type==="gantry")return[["State","Structural"],["Load","No electrical load"],["Material","Galvanised steel"],["Height","12 m"]];
+ if(n.type==="grid")return[["Voltage",w(66.4,.4,.1).toFixed(2)+" kV"],["Fault level","820 MVA"],["Frequency",w(50,.04,.2).toFixed(2)+" Hz"],["State","Energised"]];
+ return[["Voltage",w(kv,kv*.006,.1).toFixed(2)+" kV"],["Current",cur.toFixed(1)+" A"],["Load",lp.toFixed(1)+" %"],["State",open?"Open, 0 A":n.state]];
+}
+function select(id,fly){
+ homeOverview=false;selected=id;const n=N[id];
+ let bx=n.pos[0],bz=n.pos[1];
+ if(n.type==='bus'){const k=G.routeT1.indexOf(id);
+  if(k>0&&k<G.routeT1.length-1){
+   const eIn=G.edges.find(e=>(e.from===G.routeT1[k-1]&&e.to===id)||(e.to===G.routeT1[k-1]&&e.from===id));
+   const eOut=G.edges.find(e=>(e.from===id&&e.to===G.routeT1[k+1])||(e.to===id&&e.from===G.routeT1[k+1]));
+   if(eIn&&eOut){const a=tapPoint(eIn,eIn.from===id?"from":"to",1);
+    const b=tapPoint(eOut,eOut.from===id?"from":"to",1);
+    bx=(a[0]+b[0])/2;bz=(a[2]+b[2])/2;}}}
+ selFocus={x:bx,z:bz};if(n.type==='bus')tagAnchorX[id]=bx;applySelHighlight(id);
+ const qEl=document.getElementById("q");if(qEl&&document.activeElement!==qEl)qEl.value=n.tag;
+ if(fly)flyView(new THREE.Vector3(n.type==="bus"?bx:n.pos[0],3.4,n.pos[1]),
+  n.type==="bus"?36:id==="CAPB"?24:n.type==="transformer"?38:n.type==="capacitor"?31:29,
+  n.type==="bus"?.38:az,n.type==="bus"?.92:.96,n.type==="bus"?.18:id==="CAPB"?0:null);
+ const conns=edgesOf(id).map(e=>N[other(e,id)]);
+ const p=document.getElementById("panel");p.style.display="block";
+ const lv=()=>liveValues(n).map(([k,v])=>`<div><b>${v}</b><span>${k.toUpperCase()} - SIMULATED</span></div>`).join("");
+ p.innerHTML=`<h2>${n.tag}</h2><div class="sub">${n.type} - drawing ${n.sheet} - symbol ${n.tag}</div>
+ <div class="live" id="liveVals">${lv()}</div>
+ <dl><dt>Rating</dt><dd>${n.rating}</dd><dt>State</dt><dd id="panelState">${n.state} - live load ${loadPct().toFixed(1)} % - ${deviceCurrent(n).toFixed(1)} A</dd><dt>Drawing ref</dt><dd>${n.sheet} single line diagram, symbol ${n.tag}</dd><dt>Connected</dt><dd>${conns.map(c=>c.tag).join(", ")||"None"}</dd></dl>
+ ${miniSVG(id)}
+ <div class="row links">${conns.map(c=>`<button onclick="select('${c.id}',true)">${c.tag}</button>`).join("")}</div>
+ <div class="row"><button onclick="openSld('${n.sheet}')">Show on ${n.sheet}</button><button onclick="walkToNode('${n.id}')">Walk to it</button><button onclick="closePanel()">Close</button></div>`;
+ p.querySelectorAll(".sym").forEach(s=>s.onclick=()=>select(s.dataset.id,true));
+ clearInterval(liveTimer);
+ liveTimer=setInterval(()=>{const el=document.getElementById("liveVals");
+  if(el&&selected===id){el.innerHTML=lv();
+   const st=document.getElementById("panelState");
+   if(st){const vals=liveValues(n);const load=vals.find(v=>/load/i.test(v[0]));
+    st.textContent=n.state+" - live load "+loadPct().toFixed(1)+" % - "+deviceCurrent(n).toFixed(1)+" A";}}
+  else clearInterval(liveTimer);},1000);
+}
+function closePanel(){document.getElementById("panel").style.display="none";selected=null;clearSelHighlight();const qEl=document.getElementById("q");if(qEl&&document.activeElement!==qEl)qEl.value="";clearInterval(liveTimer);}
+let sheet="E101";
+function openSld(s){sheet=s||sheet;document.getElementById("sldWrap").style.display="block";renderSld();}
+function renderSld(){
+ document.querySelectorAll(".sheetBtn").forEach(b=>b.classList.toggle("on",b.dataset.sheet===sheet));
+ document.getElementById("sldTitle").textContent="Single line diagram "+sheet+(selected?" - "+N[selected].tag+" highlighted":"");
+ const sc=document.getElementById("sldScroll");sc.innerHTML=sldSVG(sheet,selected);sc.scrollTop=0;sc.scrollLeft=0;
+ document.querySelectorAll("#sldScroll .sym").forEach(s=>s.onclick=()=>{select(s.dataset.id,true);renderSld();});
+}
+document.querySelectorAll(".sheetBtn").forEach(b=>b.onclick=()=>{sheet=b.dataset.sheet;renderSld();});
+document.getElementById("btnSld").onclick=()=>openSld(selected?N[selected].sheet:"E101");
+document.getElementById("sldClose").onclick=()=>document.getElementById("sldWrap").style.display="none";
+let xrayPrior=null;
+function setXray(on,opts){
+ opts=opts||{};
+ if(on&&!xray){
+  xrayPrior={selected:selected,mode:mode,pos:pos.clone(),yaw:yaw,pitch:pitch,
+   target:target.clone(),az:az,pol:pol,dist:dist,
+   panelOpen:document.getElementById("panel").style.display==="block"};
+ }
+ xray=on;ribbonGroup.visible=on;conductorGroup.visible=!on;
+ allMats.forEach(m=>{m.transparent=on;m.opacity=on?.45:1;m.depthWrite=!on;m.needsUpdate=true;});
+ ghostFadeMats.forEach(g=>{g.m.opacity=on?g.xrayOp:g.base;g.m.needsUpdate=true;});
+ sun.intensity=on?1.7:2.45;
+ const xb=document.getElementById("btnXray");xb.textContent=on?"Exit X-Ray":"X-Ray T1 route";xb.classList.toggle("on",on);
+ const r=document.getElementById("route");r.style.display=on?"block":"none";
+ if(on){showStop(0);return;}
+ if(opts.restore===false){xrayPrior=null;return;}
+ if(xrayPrior){
+  const pr=xrayPrior;xrayPrior=null;
+  mode=pr.mode;pos.copy(pr.pos);yaw=pr.yaw;pitch=pr.pitch;
+  target.copy(pr.target);az=pr.az;pol=pr.pol;dist=pr.dist;
+  cine=null;tween=null;flyLift=null;
+  document.getElementById("btnStep").classList.remove("on");
+  syncModeButtons();
+  if(pr.selected&&pr.panelOpen)select(pr.selected,false);else closePanel();
+  if(mode==="orbit")applyCam();
+  lastMap=0;drawSiteAndZone(performance.now()+999);
+ }
+}
+function showStop(i){
+ routeStep=Math.max(0,Math.min(G.routeT1.length-1,i));const id=G.routeT1[routeStep];
+ select(id,false);
+ const n=N[id];
+ const AZ={GRID1:.55,ISO1:.62,BRK1:.62,CT1:.62,SEL1A:.72,BUSA:.38,SELT1:.68,
+  TXB1:.58,T1:.55,INC1:.66,LVBUSA:.38,CAPB:2.35,CAP:.62};
+ const DD={GRID1:34,ISO1:26,BRK1:26,CT1:25,SEL1A:26,BUSA:36,SELT1:26,
+  TXB1:27,T1:34,INC1:26,LVBUSA:36,CAPB:24,CAP:29};
+ const tx=n.type==="bus"?selFocus.x:n.pos[0];
+ const tz=n.pos[1];
+ const v=[[tx,3.4,tz],DD[id]||26,AZ[id]!=null?AZ[id]:.62,n.type==="bus"?.92:.94];
+ flyView(new THREE.Vector3(...v[0]),v[1],v[2],v[3],n.type==="bus"?.18:id==="CAPB"?0:null);
+ document.getElementById("route").innerHTML=`<b>X-Ray route: grid to capacitor via T1</b>
+ <p>Stop ${routeStep+1} of ${G.routeT1.length}: ${N[id].tag}. Ribbons end exactly on graph terminals, three phases each.</p>
+ <button onclick="showStop(${routeStep-1})">Prev</button> <button onclick="showStop(${routeStep+1})">Next</button>
+ <button onclick="setXray(false)">Exit X-Ray</button> <button onclick="goHome()">Home</button>`;
+}
+document.getElementById("btnXray").onclick=()=>setXray(!xray);
+function goHome(){if(xray)setXray(false,{restore:false});if(tourOn)endTour();mode="orbit";cine=null;document.body.classList.remove("fp");syncModeButtons();closePanel();homeOverview=true;document.getElementById("inview").innerHTML="<b>Substation overview</b><span>66 kV infeeds to 11 kV distribution. Equipment in view: "+G.nodes.length+" of "+G.nodes.length+".</span>";document.getElementById("results").style.display="none";q.value="";az=.58;pol=.94;flyTo(new THREE.Vector3(0,2,19),homeDist());lastMap=0;}
+document.getElementById("btnHome").onclick=goHome;
+const q=document.getElementById("q"),results=document.getElementById("results");
+q.addEventListener("input",()=>{
+ const s=q.value.trim().toLowerCase();
+ if(!s){results.style.display="none";return;}
+ const alias={tx:"t1 t2 transformer",breaker:"brk1 brk2 txb1 txb2 bc",isolator:"iso1 iso2 sel",busbar:"busa busb lvbusa lvbusb",capacitor:"cap",gantry:"grid1 grid2"};const hits=G.nodes.filter(n=>(n.id+" "+n.tag+" "+n.type+" "+Object.keys(alias).filter(k=>alias[k].split(" ").includes(n.id.toLowerCase())).join(" ")).toLowerCase().includes(s))
+  .sort((a,b)=>(a.id.toLowerCase()===s?0:1)-(b.id.toLowerCase()===s?0:1)).slice(0,8);
+ results.innerHTML=hits.map(n=>`<button data-id="${n.id}"><span>${n.tag}</span><small>${n.type} - ${n.sheet}</small></button>`).join("")||"<button>No match</button>";
+ results.style.display="block";
+ results.querySelectorAll("button[data-id]").forEach(b=>b.onclick=()=>{results.style.display="none";q.value=N[b.dataset.id].tag;select(b.dataset.id,true);});
+});
+q.addEventListener("keydown",e=>{if(e.key==="Enter"){const b=results.querySelector("button[data-id]");if(b)b.click();}});
+const keysDown=new Set();
+addEventListener("keydown",e=>{
+ if(e.target.tagName==="INPUT"){if(e.key==="Escape")e.target.blur();return;}
+ const k=e.key.toLowerCase();keysDown.add(k);
+ if(k==="m")openSld(selected?N[selected].sheet:"E101");
+ if(k==="x")setXray(!xray);
+ if(k==="h")document.getElementById("btnHome").click();
+ if(k==="c")document.body.classList.toggle("hideui");
+ if(k==="f")toggleFlyWalk();
+ if(["w","a","s","d","arrowup","arrowdown","arrowleft","arrowright"].includes(k)&&!e.repeat&&(mode==="walk"||mode==="fly")){
+  const flat=new THREE.Vector3(Math.sin(yaw),0,Math.cos(yaw));
+  const right=new THREE.Vector3().crossVectors(flat,new THREE.Vector3(0,1,0)).normalize();
+  const dir=new THREE.Vector3();
+  if(k==="w"||k==="arrowup")dir.add(flat);if(k==="s"||k==="arrowdown")dir.sub(flat);
+  if(k==="d"||k==="arrowright")dir.add(right);if(k==="a"||k==="arrowleft")dir.sub(right);
+  dir.normalize();pos.addScaledVector(dir,mode==="walk"?1.5:3);moveImpulse.addScaledVector(dir,mode==="walk"?13:26);}
+ if((k==="e"||k==="q")&&!e.repeat&&mode==="fly"){const dir=k==="e"?1:-1;flyVy=16*dir;if(flyLift)flyLift.to.y=Math.max(1.2,Math.min(90,flyLift.to.y+4*dir));}
+ if(e.key==="Escape"){
+  if(document.getElementById("sldWrap").style.display==="block")document.getElementById("sldWrap").style.display="none";
+  else if(tourOn)endTour();
+  else if(xray)setXray(false);
+  else if(mode!=="orbit")exitToOrbit();
+  else closePanel();}
+ if(e.key==="/"){e.preventDefault();q.focus();}
+ if([" ","arrowup","arrowdown"].includes(k))e.preventDefault();
+});
+addEventListener("keyup",e=>keysDown.delete(e.key.toLowerCase()));
+addEventListener("resize",()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
+function loop(now){
+ requestAnimationFrame(loop);
+ if(tween){const t=Math.min(1,(now-tween.t0)/900),e=1-Math.pow(1-t,3);
+  target.lerpVectors(tween.fromT,tween.toT,e);dist=tween.fromD+(tween.toD-tween.fromD)*e;
+  if(tween.toAz!=null){let da=tween.toAz-tween.fromAz;da=Math.atan2(Math.sin(da),Math.cos(da));
+   az=tween.fromAz+da*e;pol=tween.fromPol+(tween.toPol-tween.fromPol)*e;}
+  if(t>=1)tween=null;}
+ if(!updateModes(now))applyCam();drawSiteAndZone(now);renderer.render(scene,camera);drawTags();
+}
+
+/* Module 5 (walk3): Walk, Fly, Step Inside, Tour, site map, In-view, joystick.
+   Graph, SLD, X-Ray ribbons, search and tags above are walk2 unchanged. */
+let mode="orbit",pos=new THREE.Vector3(0,1.7,-26),yaw=0,pitch=0,vy=0,flyVy=0,cine=null,lastNow=0,moveImpulse=new THREE.Vector3();
+let tourOn=false,tourIdx=0,tourT0=0,tourPaused=false,tourElapsed=0,tourLast=0,tourPhase="chapter",quizIdx=0,quizScore=0,quizAnswered=false,joyVec={x:0,y:0};
+const hintEl=document.getElementById("hint");
+function syncModeButtons(){
+ document.getElementById("btnWalk").classList.toggle("on",mode==="walk");
+ document.getElementById("btnFly").classList.toggle("on",mode==="fly");
+ document.getElementById("btnStep").classList.toggle("on",!!cine);
+ document.body.classList.toggle("fp",mode!=="orbit");
+ hintEl.textContent=mode==="walk"?"Walk: WASD move, drag look, Shift fast, Space hop, F fly, Esc orbit."
+  :mode==="fly"?"Fly: WASD move, Q down, E up, drag look, Shift fast, F walk, Esc orbit."
+  :"Drag to orbit. Scroll to zoom. Click a tag or equipment. Keys: / search, F fly/walk, M drawing, X x-ray, H home, C hide UI.";
+}
+function forwardVec(){return new THREE.Vector3(Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),Math.cos(yaw)*Math.cos(pitch));}
+function enterWalk(at){mode="walk";cine=null;tween=null;flyVy=0;
+ if(at)pos.set(at[0],1.7,at[1]);else pos.y=1.7;
+ vy=0;syncModeButtons();}
+let flyLift=null,toastTimer=null;
+function showToast(msg){const t=document.getElementById("modeToast");t.textContent=msg;t.style.display="block";
+ clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.style.display="none",2600);}
+function enterFly(){const from=camera.position.clone();
+ if(mode==="orbit"){const off=from.clone().sub(target);off.y=0;
+  if(off.lengthSq()<1)off.set(0,0,1);off.normalize().multiplyScalar(52);
+  pos.copy(target).add(off);pos.y=Math.max(30,target.y+28);
+  const d=target.clone().sub(pos);yaw=Math.atan2(d.x,d.z);
+  pitch=Math.asin(Math.max(-1,Math.min(1,d.y/Math.max(1,d.length()))));}
+ else pos.y=Math.max(pos.y+10,16);
+ pitch=-0.42;
+ mode="fly";cine=null;tween=null;flyLift={t0:performance.now(),from:from,to:pos.clone()};
+ syncModeButtons();showToast("Fly mode: camera lifted above the yard. WASD move, Q down, E up.");}
+function toggleFlyWalk(){if(mode==="fly")enterWalk();else enterFly();}
+function exitToOrbit(){const f=forwardVec();
+ target.copy(pos).add(f.multiplyScalar(24));target.y=Math.max(2,target.y);
+ const off=camera.position.clone().sub(target);dist=Math.max(20,Math.min(120,off.length()||42));
+ az=Math.atan2(off.x,off.z);pol=Math.max(.25,Math.min(1.45,Math.acos(Math.max(-1,Math.min(1,off.y/dist)))));
+ mode="orbit";document.getElementById("btnStep").classList.remove("on");syncModeButtons();}
+function walkToNode(id){const n=N[id];enterWalk([n.pos[0]+8,n.pos[1]+10]);
+ const f=new THREE.Vector3(n.pos[0]-pos.x,1.6,n.pos[1]-pos.z);
+ yaw=Math.atan2(f.x,f.z);pitch=.06;select(id,false);}
+function stepInside(){
+ if(xray)setXray(false,{restore:false});
+ if(tourOn)endTour();
+ closePanel();document.getElementById("results").style.display="none";
+ if(mode!=="orbit"){enterWalk([0,-26]);yaw=0;pitch=0.03;lastMap=0;drawSiteAndZone(performance.now()+999);return;}
+ cine={t0:performance.now(),fromPos:camera.position.clone(),fromTgt:target.clone(),
+       toPos:new THREE.Vector3(0,1.7,-26),toTgt:new THREE.Vector3(0,3.4,20)};
+ syncModeButtons();
+}
+const collideR={transformer:5.6,capacitor:4.6,breaker:2.7,isolator:2.7,earthswitch:2.2,ct:2.3,vt:2.3,arrester:2.3,motor:3.4,load:3.4,board:3.4,auxtx:3.2,ngr:2.4};
+function collide(){
+ pos.x=Math.max(-48.6,Math.min(48.6,pos.x));pos.z=Math.max(-36.6,Math.min(76.6,pos.z));
+ G.nodes.forEach(n=>{
+  if(n.type==="bus"){if(Math.abs(pos.z-n.pos[1])<1.3&&Math.abs(pos.x)<37)
+    pos.z=n.pos[1]+(pos.z>=n.pos[1]?1.3:-1.3);return;}
+  const r=collideR[n.type];if(!r)return;
+  const dx=pos.x-n.pos[0],dz=pos.z-n.pos[1],d2=dx*dx+dz*dz;
+  if(d2<r*r&&d2>1e-6){const d=Math.sqrt(d2);pos.x=n.pos[0]+dx/d*r;pos.z=n.pos[1]+dz/d*r;}
+  else if(d2<=1e-6)pos.x=n.pos[0]+r;});
+}
+function updateModes(now){
+ const dt=Math.min(.05,lastNow?(now-lastNow)/1000:.016);lastNow=now;
+ if(tourOn)tickTour(now);
+ if(cine){const t=Math.min(1,(now-cine.t0)/2400),e=t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2;
+  camera.position.lerpVectors(cine.fromPos,cine.toPos,e);
+  const look=cine.fromTgt.clone().lerp(cine.toTgt,e);camera.lookAt(look);
+  if(t>=1){cine=null;enterWalk([0,-26]);yaw=0;pitch=0.03;syncModeButtons();lastMap=0;drawSiteAndZone(performance.now()+999);showToast("Step Inside: eye level 1.7 m at the gate.");}
+  return true;}
+ if(mode==="orbit")return false;
+ if(flyLift&&mode==="fly"){const t=Math.min(1,(now-flyLift.t0)/1100),e=1-Math.pow(1-t,3);
+  camera.position.lerpVectors(flyLift.from,flyLift.to,e);
+  camera.lookAt(camera.position.clone().add(forwardVec()));
+  if(t>=1){pos.copy(flyLift.to);flyLift=null;}return true;}
+ const f=forwardVec(),flat=new THREE.Vector3(Math.sin(yaw),0,Math.cos(yaw));
+ const right=new THREE.Vector3().crossVectors(flat,new THREE.Vector3(0,1,0)).normalize();
+ const mv=new THREE.Vector3();
+ const fwdIn=(keysDown.has("w")||keysDown.has("arrowup")?1:0)-(keysDown.has("s")||keysDown.has("arrowdown")?1:0)+joyVec.y;
+ const sideIn=(keysDown.has("d")||keysDown.has("arrowright")?1:0)-(keysDown.has("a")||keysDown.has("arrowleft")?1:0)+joyVec.x;
+ if(mode==="walk"){mv.addScaledVector(flat,fwdIn).addScaledVector(right,sideIn);}
+ else{mv.addScaledVector(f,fwdIn).addScaledVector(right,sideIn);}
+ if(mv.lengthSq()>0)mv.normalize();
+ const speed=(mode==="walk"?6:16)*(keysDown.has("shift")?2.1:1);
+ pos.addScaledVector(mv,speed*dt);
+ if(moveImpulse.lengthSq()>.0001){pos.addScaledVector(moveImpulse,dt);
+  moveImpulse.multiplyScalar(Math.exp(-2.1*dt));
+  if(moveImpulse.length()<.03)moveImpulse.set(0,0,0);}
+ if(mode==="fly"){pitch=clampFlyPitch(pitch);pos.y+=(((keysDown.has("e")?1:0)-(keysDown.has("q")?1:0))*24*(keysDown.has("shift")?1.8:1)+flyVy)*dt;flyVy*=Math.exp(-2.8*dt);if(Math.abs(flyVy)<.05)flyVy=0;}
+ if(mode==="walk"){
+  if(keysDown.has(" ")&&pos.y<=1.71)vy=3.4;
+  vy-=9.8*dt;pos.y+=vy*dt;if(pos.y<1.7){pos.y=1.7;vy=0;}
+  collide();dist=30;
+ }else{pos.y=Math.max(1.2,Math.min(90,pos.y));
+  pos.x=Math.max(-90,Math.min(90,pos.x));pos.z=Math.max(-80,Math.min(120,pos.z));dist=44;}
+ camera.position.copy(pos);
+ camera.lookAt(pos.clone().add(forwardVec()));
+ target.copy(pos).add(forwardVec().multiplyScalar(20));
+ return true;
+}
+/* Tour: 6 chapters, 5 s each, closing quiz */
+const TOUR=[
+ ["GRID1","Grid infeed","Power enters at 66 kV from two grid infeeds under the gantry. Fault level is 820 MVA."],
+ ["BRK1","Line bay","Isolator, SF6 breaker and CT in series. The breaker is the only device here rated to interrupt fault current."],
+ ["BUSA","Double busbar","Bay 1 and T1 sit on Bus A, bay 2 and T2 on Bus B, coupler closed. Either transformer can be moved to the other bus."],
+ ["T1","Transformer T1","7.5 MVA, 66/11 kV, Dyn11. Neutral goes to earth through a 200 A resistor, not solidly."],
+ ["LVBUSA","11 kV distribution","Incomers feed two bus sections. The LV coupler is normally open so a fault takes out one section only."],
+ ["CAP","Capacitor bank","Steps 1 to 3 in service, 3 x 400 kvar with 7 percent detuning reactors, holding power factor near unity."]];
+function startTour(){if(xray)setXray(false,{restore:false});mode="orbit";syncModeButtons();
+ tourOn=true;tourPaused=false;tourPhase="chapter";quizIdx=0;quizScore=0;
+ document.getElementById("btnTour").classList.add("on");document.getElementById("btnTour").textContent="Exit Tour";
+ showChapter(0);}
+function showChapter(i){tourIdx=i;tourElapsed=0;tourLast=performance.now();tourPhase="chapter";
+ const[id,title,text]=TOUR[i],n=N[id];
+ select(id,false);flyTo(new THREE.Vector3(n.pos[0],3.4,n.pos[1]),n.type==="bus"?62:36);
+ document.getElementById("tourCard").style.display="block";
+ document.getElementById("tourCard").innerHTML=
+  `<div id="tourBar"><div id="tourFill"></div></div><h3>Tour ${i+1} of ${TOUR.length}: ${title}</h3><p>${text}</p>
+   <p id="tourClock" style="font-size:12px;color:#93a7ba">Chapter progress 0.0 of 5.0 s${tourPaused?" - paused":""}</p>
+   <div class="row"><button class="ghost" onclick="tourStep(-1)" ${i===0?"disabled":""}>Prev</button>
+   <button class="ghost" id="tourPauseBtn" onclick="toggleTourPause()">${tourPaused?"Resume":"Pause"}</button>
+   <button onclick="tourStep(1)">${i===TOUR.length-1?"Quiz":"Next"}</button>
+   <button class="ghost" onclick="endTour()">Exit tour</button>
+   <button class="ghost" onclick="goHome()">Home</button></div>`;
+}
+function tourStep(d){if(!tourOn||tourPhase!=="chapter")return;const i=tourIdx+d;
+ if(i<0)return;if(i>=TOUR.length)return showQuiz();showChapter(i);}
+function toggleTourPause(){tourPaused=!tourPaused;tourLast=performance.now();
+ const b=document.getElementById("tourPauseBtn");if(b)b.textContent=tourPaused?"Resume":"Pause";}
+function tickTour(now){if(!tourOn||tourPhase!=="chapter")return;
+ const el=document.getElementById("tourFill");if(!el)return;
+ if(!tourPaused)tourElapsed+=Math.min(120,Math.max(0,now-tourLast));
+ tourLast=now;
+ const t=tourElapsed/5000;el.style.width=Math.min(100,t*100)+"%";
+ const ck=document.getElementById("tourClock");
+ if(ck)ck.textContent="Chapter progress "+Math.min(5,tourElapsed/1000).toFixed(1)+" of 5.0 s"+(tourPaused?" - paused":"");
+ if(t>=1&&!tourPaused)tourStep(1);}
+const QUIZ=[
+ ["Which device in the line bay is rated to interrupt fault current?",["ISO1 isolator","BRK1 SF6 breaker","CT1 current transformer"],1,"Isolators only switch off-load and CTs only measure. The breaker interrupts."],
+ ["T1 and T2 neutrals go to earth through what?",["Solid earth link","200 A neutral earthing resistor","Capacitor bank"],1,"Each neutral uses a 200 A, 31.7 ohm resistor to limit earth fault current."],
+ ["Why is the 11 kV coupler normally open?",["To save cable","So a fault takes out one bus section only","Because T2 is off"],1,"Open coupler keeps LV Bus A and LV Bus B sections independent."]];
+function showQuiz(){tourPhase="quiz";quizIdx=0;quizScore=0;showQuizQ();}
+function showQuizQ(){quizAnswered=false;const[q,opts]=QUIZ[quizIdx];
+ document.getElementById("tourCard").style.display="block";
+ document.getElementById("tourCard").innerHTML=
+  `<div id="tourBar"><div id="tourFill" style="width:${quizIdx/QUIZ.length*100}%"></div></div>
+   <h3>Tour quiz ${quizIdx+1} of ${QUIZ.length}</h3><p>${q}</p><p id="quizScoreLine" style="font-size:12px;color:#93a7ba">Score so far: ${quizScore} of ${quizIdx}</p>
+   <div class="quiz">${opts.map((o,i)=>`<button onclick="answerQuiz(this,${i})">${o}</button>`).join("")}</div>
+   <p id="quizMsg"></p><div class="row"><button class="ghost" onclick="endTour()">Exit tour</button>
+   <button class="ghost" onclick="goHome()">Home</button></div>`;}
+function answerQuiz(btn,i){if(quizAnswered)return;quizAnswered=true;
+ const ok=i===QUIZ[quizIdx][2];if(ok)quizScore++;
+ btn.classList.add(ok?"right":"wrong");
+ document.querySelectorAll("#tourCard .quiz button").forEach(b=>b.disabled=true);
+ document.getElementById("quizMsg").textContent=(ok?"Correct. ":"Not that one. ")+QUIZ[quizIdx][3];
+ const sl=document.getElementById("quizScoreLine");
+ if(sl)sl.textContent="Score so far: "+quizScore+" of "+(quizIdx+1);
+ const qf=document.getElementById("tourFill");
+ if(qf)qf.style.width=((quizIdx+1)/QUIZ.length*100)+"%";
+ const row=document.querySelector("#tourCard .row");
+ const nb=document.createElement("button");nb.textContent=quizIdx===QUIZ.length-1?"See score":"Next question";
+ nb.onclick=()=>{quizIdx++;if(quizIdx>=QUIZ.length)showTourDone();else showQuizQ();};
+ row.prepend(nb);}
+function showTourDone(){tourPhase="done";
+ document.getElementById("tourCard").innerHTML=
+  `<div id="tourBar"><div id="tourFill" style="width:100%"></div></div>
+   <h3>Tour complete</h3><p>Quiz score: ${quizScore} of ${QUIZ.length}. ${quizScore===QUIZ.length?"Full marks. You can trace grid to capacitor via T1.":"Re-run the tour or open X-Ray to trace the T1 route again."}</p>
+   <div class="row"><button onclick="startTour()">Restart tour</button>
+   <button class="ghost" onclick="endTour()">Exit tour</button>
+   <button class="ghost" onclick="goHome()">Home</button></div>`;}
+function endTour(){tourOn=false;tourPaused=false;tourPhase="chapter";document.getElementById("tourCard").style.display="none";const b=document.getElementById("btnTour");b.classList.remove("on");b.textContent="Tour";}
+/* Site map with camera cone, In-view zone card */
+let lastMap=0;
+function zoneOf(p){
+ if(p.z<-5)return["66 kV line bays","Grid infeeds, isolators, breakers, CTs"];
+ if(p.z<18)return["66 kV double busbar","Bus A, Bus B, coupler, VT and arrester"];
+ if(p.z<43)return["Transformers","T1 and T2, neutral earthing resistors"];
+ if(p.x<-16)return["Capacitor and LV west","Capacitor bank on LV Bus A"];
+ return["11 kV and 415 V distribution","Incomers, feeders, motor, aux transformer"];
+}
+function drawSiteAndZone(now){
+ if(now-lastMap<220)return;lastMap=now;
+ const cv=document.getElementById("sitemap");if(!cv)return;
+ const c=cv.getContext("2d"),W=cv.width,H=cv.height;
+ const mx=x=>6+(x+52)/104*(W-12),mz=z=>6+(z+40)/120*(H-12);
+ c.fillStyle="#16222f";c.fillRect(0,0,W,H);
+ c.strokeStyle="#5a6b7a";c.strokeRect(mx(-50),mz(-38),mx(50)-mx(-50),mz(78)-mz(-38));
+ c.fillStyle="#2a3644";c.fillRect(mx(-3.5),mz(-38),mx(3.5)-mx(-3.5),mz(78)-mz(-38));
+ const dotPts=G.nodes.map(n=>({n,x:mx(n.pos[0]),y:mz(n.pos[1])}));
+ G.nodes.filter(n=>n.type==="bus").forEach(n=>{
+  c.strokeStyle=n.id===selected?"#f5a623":"#7fb2d9";c.lineWidth=n.id===selected?3.4:2.2;
+  c.beginPath();c.moveTo(mx(-37),mz(n.pos[1]));c.lineTo(mx(37),mz(n.pos[1]));c.stroke();});
+ dotPts.filter(d=>d.n.type!=="bus").forEach(({n,x,y})=>{c.fillStyle=n.id===selected?"#f5a623":n.type==="bus"?"#7fb2d9":"#c7d3df";
+  c.strokeStyle="#0e141b";c.lineWidth=1;
+  c.beginPath();c.arc(x,y,n.id===selected?3.6:n.type==="bus"?2.2:1.8,0,7);c.fill();c.stroke();
+  if(n.id===selected){c.strokeStyle="#fff";c.lineWidth=1.6;c.beginPath();c.arc(x,y,6.5,0,7);c.stroke();}});
+ c.textAlign="center";c.textBaseline="middle";
+ const labelBoxes=[];
+ function mapLabel(text,ax,ay,font,color){
+  c.font=font;const w=c.measureText(text).width+6,h=12;
+  const offs=[[0,-10],[0,11],[-22,0],[22,0],[-22,-10],[22,-10],[-22,11],[22,11],[0,-20],[0,21],[-34,-14],[34,-14],[-34,14],[34,14],[-14,-20],[14,-20],[-14,21],[14,21]];
+  let best=null;
+  for(const[dx,dy]of offs){
+   const cx=Math.max(w/2+2,Math.min(W-w/2-2,ax+dx));
+   const cy=Math.max(h/2+2,Math.min(H-h/2-2,ay+dy));
+   const box={x:cx-w/2,y:cy-h/2,w:w,h:h};
+   const hitsLabel=labelBoxes.some(b=>box.x<b.x+b.w+3&&b.x<box.x+box.w+3&&box.y<b.y+b.h+2&&b.y<box.y+box.h+2);
+   const hitsDot=dotPts.some(d=>d.x>box.x-2&&d.x<box.x+box.w+2&&d.y>box.y-2&&d.y<box.y+box.h+2);
+   if(!hitsLabel&&!hitsDot){best={cx,cy,box};break;}
+   if(!best&&!hitsLabel)best={cx,cy,box};
+  }
+  if(!best)return;
+  labelBoxes.push(best.box);
+  c.fillStyle="rgba(10,16,22,.78)";
+  c.beginPath();c.roundRect(best.box.x,best.box.y,best.box.w,best.box.h,4);c.fill();
+  c.fillStyle=color;c.fillText(text,best.cx,best.cy+.5);
+ }
+ [["GRID",-22,-30],["BUS A",-16,9],["BUS B",16,15],["T1",-22,36],["T2",22,36],["LV A",-32,50],["LV B",32,54],["CAP",-28,65],["BOARD",26,71]]
+  .forEach(([t,x,z])=>mapLabel(t,mx(x),mz(z),"700 9px system-ui","#dbe7f2"));
+ if(selected){const n=N[selected];
+  mapLabel(n.tag,mx(n.pos[0]),mz(n.pos[1]),"800 10px system-ui","#ffb84d");}
+ const cp=camera.position,dir=new THREE.Vector3();camera.getWorldDirection(dir);
+ const ang=Math.atan2(dir.z,dir.x);
+ c.fillStyle="rgba(245,166,35,.30)";c.beginPath();
+ c.moveTo(mx(cp.x),mz(cp.z));
+ c.arc(mx(cp.x),mz(cp.z),30,ang-.45,ang+.45);c.closePath();c.fill();
+ c.fillStyle="#fff";c.strokeStyle="#f5a623";c.lineWidth=2;c.beginPath();c.arc(mx(cp.x),mz(cp.z),4.5,0,7);c.fill();c.stroke();
+ const focus=mode==="orbit"?target:pos;
+ const[zn,zd]=homeOverview&&mode==="orbit"&&!selected?["Substation overview","66 kV infeeds to 11 kV distribution"]:zoneOf(focus);
+ camera.updateMatrixWorld();
+ const frustum=new THREE.Frustum().setFromProjectionMatrix(
+  new THREE.Matrix4().multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
+ const v=new THREE.Vector3();let inView=0;
+ G.nodes.forEach(n=>{v.set(n.pos[0],3,n.pos[1]);
+  if(frustum.containsPoint(v))inView++;});
+ document.getElementById("inview").innerHTML=
+  `<b>${zn}</b><span>${zd}. Equipment in view: ${inView} of ${G.nodes.length}.</span>`;
+}
+document.getElementById("sitemap").addEventListener("click",e=>{
+ const r=e.target.getBoundingClientRect();
+ const x=((e.clientX-r.left-6)/(r.width-12))*104-52;
+ const z=((e.clientY-r.top-6)/(r.height-12))*120-40;
+ mode="orbit";syncModeButtons();flyTo(new THREE.Vector3(x,3,z),46);});
+/* Mobile joystick */
+(function joystick(){
+ const joy=document.getElementById("joy"),knob=document.getElementById("joyKnob");let pid=null;
+ const setKnob=(dx,dy)=>knob.style.transform=`translate(calc(-50% + ${dx}px),calc(-50% + ${dy}px))`;
+ joy.addEventListener("pointerdown",e=>{pid=e.pointerId;joy.setPointerCapture(pid);move(e);});
+ joy.addEventListener("pointermove",e=>{if(e.pointerId===pid)move(e);});
+ const end=e=>{if(e.pointerId===pid){pid=null;joyVec={x:0,y:0};setKnob(0,0);}};
+ joy.addEventListener("pointerup",end);joy.addEventListener("pointercancel",end);
+ function move(e){const r=joy.getBoundingClientRect();
+  let dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2);
+  const m=Math.hypot(dx,dy),max=42;if(m>max){dx*=max/m;dy*=max/m;}
+  setKnob(dx,dy);joyVec={x:dx/max,y:-dy/max};}
+})();
+document.getElementById("btnWalk").onclick=()=>mode==="walk"?exitToOrbit():enterWalk(mode==="orbit"?[0,-26]:null);
+document.getElementById("btnFly").onclick=()=>mode==="fly"?exitToOrbit():enterFly();
+document.getElementById("btnStep").onclick=stepInside;
+document.getElementById("btnTour").onclick=()=>tourOn?endTour():startTour();
+syncModeButtons();
+
+dist=homeDist();applyCam();requestAnimationFrame(loop);
+</script>
+</body></html>
+
+<!-- walk4 v9 asset refresh 2026-12-21 -->
+<!-- walk4 v10 beacon framing road gate hills gravel -->
+<!-- walk4 v11 model highlight framing gravel drainage gate hills trees -->
+<!-- walk4 v12 cyan selection leader tags sign hills drainage -->
+<!-- walk4 v13 sign both faces bus conductors leader terminal framing terrain drainage -->
+<!-- walk4 v14 bus framing panel gate sign ribbons drainage -->
+<!-- walk4 v15 lv bus framing bus panel sign subtitle kerb grates ribbon bends -->
+<!-- walk4 v16 bus framing capbrk gravel sign -->
+<!-- walk4 v17 sign fit bus segment solid subject grate hills trees gravel -->
+<!-- walk4 v18 solid selected subject leader ribbons hills trees grate kerb -->
