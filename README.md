@@ -4,19 +4,20 @@
   <img src="docs/assets/voltworks-power-hero.webp" alt="VoltWorks Power banner">
 </p>
 
-Live site: https://voltworks-power.pages.dev/ (GitHub Pages, serves `index.html`).
+Live site: https://voltworks-power.pages.dev/. `index.html` is the home page: a 3D substation bay tied to its single-line diagram. The calculators live in `calculators.html`; old `index.html#sec-...` links redirect there.
 
 Plant Walk: open `walk.html` for the full-screen 3D substation walk (search, X-Ray route, Tour, Step Inside). `walk6.html` is the newer 66 kV Bay 1 hero proof, kept separate until it earns promotion. Asset credits are in `ASSET-CREDITS.md`.
 
-VoltWorks Power is a single-file electrical calculator suite for power-systems engineers: system base (per-unit), feeder voltage drop, transformer sizing and fault level, LV cable sizing, short-circuit at bus, design-standard selector (IEC / ANSI / IEEE), Newton-Raphson power flow, motor-starting voltage dip, cable short-circuit withstand, power-factor correction, arc-flash hazard (IEEE 1584-2018), a live load-study slider, an SLD canvas builder, a 3D substation viewer (with a live 3D mirror of the SLD canvas and per-card mini 3D previews), and a generated engineering report. No build step, no backend. The only external load is the Three.js CDN for the 3D views; if it is blocked, the 3D panels show a fallback message and everything else keeps working.
+`calculators.html` is a single-file electrical calculator suite for power-systems engineers: system base (per-unit), feeder voltage drop, transformer sizing and fault level, LV cable sizing, short-circuit at bus, design-standard selector (IEC / ANSI / IEEE), Newton-Raphson power flow, motor-starting voltage dip, cable short-circuit withstand, power-factor correction, arc-flash hazard (IEEE 1584-2018), a live load-study slider, an SLD canvas builder, a 3D substation viewer (with a live 3D mirror of the SLD canvas and per-card mini 3D previews), and a generated engineering report. No build step, no backend. The only external load is the Three.js CDN for the 3D views; if it is blocked, the 3D panels show a fallback message and everything else keeps working.
 
 Every section has a collapsible **"How this works"** panel: a plain-English explanation, a step-by-step guide, a table defining each input, rules of thumb, and a **one-click worked example** that fills the inputs and runs the calculation. A header **"Explain everything"** button opens them all, and a **Glossary** modal defines every technical term.
 
 ## Design system
 
-- **Colour is semantic, not decorative:** one primary accent (**blue** `#4c8dff` dark / `#2563eb` light) for brand, actions and focus. **Amber = caution**, **red = danger**, **green = pass** are reserved strictly for meaning, never used as decoration, so a warning never looks like a logo.
+- **Files:** `assets/site/site.css` (home), `assets/site/calculators.css` (calculators), `theme.js` (shared light/dark switch), `sheet.js` (sample bay data and the drawing), `bay.js` (3D model), `home.js` (interaction). Type is DM Sans, self-hosted (SIL OFL).
+- **Colour:** white or near-black surfaces, grey text, black primary buttons. **Lime** marks the selection. **Amber = caution** and **red = danger** are reserved for meaning.
 - **Dual themes, both first-class:** dark and light each define their own full token set. Canvas and SVG colours are read from the CSS variables at runtime, so the SLD and live-study chart re-theme correctly.
-- **Accessibility:** all 17 text/background pairs meet **WCAG AA (4.5:1 or better)**; focus-visible rings on every interactive element; `prefers-reduced-motion` respected; button labels stay legible on accent fills in both themes.
+- **Accessibility:** focus-visible rings on every interactive element; `prefers-reduced-motion` respected; button labels stay legible on accent fills in both themes.
 
 ## Modules
 

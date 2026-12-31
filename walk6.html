@@ -77,8 +77,8 @@ body.xray #inspector{top:164px;max-height:calc(100vh - 252px)}@media(max-width:1
 <button class="btn" id="flyBtn" aria-pressed="false" aria-label="Fly mode" title="Fly mode (F)">Fly</button>
 <button class="btn" id="moreBtn" aria-haspopup="true" aria-expanded="false">More</button>
 <div id="moreMenu" class="glass">
-<a href="index.html#sec-power">Calculators<span>11 modules</span></a>
-<a href="index.html#sec-sld">SLD builder<span>section 08</span></a> <a href="index.html#sec-3d">3D Substation<span>section 09</span></a>
+<a href="calculators.html#sec-power">Calculators<span>11 modules</span></a>
+<a href="calculators.html#sec-sld">SLD builder<span>section 08</span></a> <a href="calculators.html#sec-3d">3D Substation<span>section 09</span></a>
 <a href="walk.html">Main Plant Walk<span>walk3</span></a>
 <a href="walk5.html">Walk5 experiment<span>separate</span></a>
 <a href="walk6.html?v=144">Walk6 hero proof<span>separate</span></a>
@@ -2391,12 +2391,12 @@ function sldSVG(sel,w,crop,mini){const xs={GRID1:78,ISO1:202,BRK1:326,CT1:446,VT
  s+='<g stroke="#1c2420" stroke-width="1.6" fill="none"><rect x="598" y="268" width="252" height="34"/><path d="M598 285 H850 M726 268 V302 M796 268 V302"/></g>';
  s+='<g font-size="9.5" fill="#3c4740"><text x="606" y="280">PROJECT</text><text x="734" y="280">DWG NO</text><text x="804" y="280">REV</text>';
  s+='<text x="606" y="297" font-size="10.5" font-weight="800" fill="#1c2420">VOLTWORKS 66/11</text>';
- s+='<text x="734" y="297" font-size="10.5" font-weight="800" fill="#1c2420">FLS-E101</text>';
+ s+='<text x="734" y="297" font-size="10.5" font-weight="800" fill="#1c2420">VW-E101</text>';
  s+='<text x="812" y="297" font-size="11" font-weight="800" fill="#1c2420">C</text></g>';
  s+='<path d="M572 268 L586 292 L558 292 Z" fill="none" stroke="#c25e10" stroke-width="1.8"/><text x="572" y="288" font-size="11" font-weight="800" fill="#c25e10" text-anchor="middle">C</text>';
  s+='<text x="30" y="297" font-size="9.5" fill="#5a655e">SCALE NTS - 26 DEC 2026 - DRAWN DL - CHECKED - STATUS SIMULATED</text>';}else{
  s+='<text x="30" y="232" font-size="13" font-weight="700" fill="#3c4740">E101 - 66 kV BAY 1 - SIMULATED STATE</text>';
- s+='<text x="846" y="232" font-size="13" font-weight="700" fill="#3c4740" text-anchor="end">FLS-E101 REV C</text>';}
+ s+='<text x="846" y="232" font-size="13" font-weight="700" fill="#3c4740" text-anchor="end">VW-E101 REV C</text>';}
  s+='</svg>';
  return s}
 let ivId=null,ivDirty=true;
@@ -2437,7 +2437,7 @@ function select(id,move,countVisit){const light104=(typeof guide!=="undefined"&&
  $("inspector").innerHTML='<div class="sub">E101 - 66 kV BAY 1</div><h2>'+n.tag+'</h2><p style="color:var(--mut);margin:4px 0 0">'+n.name+'</p><dl>'+
  '<dt>Rating</dt><dd>'+n.rating+'</dd><dt>State</dt><dd>'+n.state+'</dd><dt>Service</dt><dd>'+n.name+' in 66 kV Bay 1, simulated live values</dd><dt>Source</dt><dd>'+n.sheet+' single line diagram, yard tag '+n.tag+'</dd><dt>Status</dt><dd>'+n.state+', drawing '+n.sheet+' Rev C</dd><dt>Coordinates</dt><dd>Yard x '+n.pos[0]+' m, z '+n.pos[2]+' m</dd><dt>Connected</dt><dd>'+conn+'</dd></dl>'+
  '<div style="background:#f7f5ee;border-radius:10px;padding:8px">'+sldSVG(id,null,false,true)+'</div>'+
- '<div class="row" style="margin-top:14px"><button class="btn primary" id="moveBtn">Move to here</button><button class="btn" id="drawBtn2">Drawing E101</button><a class="btn" href="index.html#sec-power">Calculators</a><button class="btn" id="closeBtn">Close</button></div>'+
+ '<div class="row" style="margin-top:14px"><button class="btn primary" id="moveBtn">Move to here</button><button class="btn" id="drawBtn2">Drawing E101</button><a class="btn" href="calculators.html#sec-power">Calculators</a><button class="btn" id="closeBtn">Close</button></div>'+
  '<p style="color:var(--mut);font-size:11px">Visited '+visited.size+' of '+G.nodes.length+' bay tags. Simulated state, not telemetry.</p>';
  ivId=id;$("ivTitle").textContent=n.tag+" - "+n.name;$("ivText").textContent=n.rating+". Drawing E101.";
  $("moveBtn").onclick=()=>flyTo(id);$("drawBtn2").onclick=openDrawing;
@@ -16624,8 +16624,8 @@ $("moreBtn").onclick=e=>{e.stopPropagation();const m=$("moreMenu"),open=m.style.
 document.addEventListener("click",e=>{
  const a=e.target.closest?e.target.closest('a[href$="#sec-power"]'):null;
  if(!a)return;e.preventDefault();
- const w=window.open("index.html#sec-power","_blank");
- if(!w){location.href="index.html#sec-power";return}
+ const w=window.open("calculators.html#sec-power","_blank");
+ if(!w){location.href="calculators.html#sec-power";return}
  let tries=0;const iv=setInterval(()=>{tries++;
   try{const el=w.document&&w.document.getElementById("sec-power");
    if(el){el.scrollIntoView({block:"start"});w.history.replaceState(null,"","#sec-power");
