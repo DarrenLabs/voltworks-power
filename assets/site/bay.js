@@ -3,7 +3,7 @@
 (()=>{
   const PH=[-1.35,0,1.35],BUS=4.35;                  // phase offsets, conductor height
   // Positions in the 3D view: tighter than the drawing, so the bay reads as one object
-  const HX={GRID1:-11.6,ISO1:-7.1,BRK1:-2.7,CT1:1,VT1:3.35,ARR1:5.55,T1:11.1};
+  const HX={BUS1:-11.6,ISO1:-7.1,BRK1:-2.7,CT1:1,VT1:3.35,ARR1:5.55,T1:11.1};
   const T=window.THREE;if(!T)return;
   const PAL={body:0x969ca6,ins:0xbcc1c8,dark:0x3f4753,slab:0xc2bcb0,line:0x4a5361,lime:0x94d411,limeIns:0xa9e234};
   const lin=c=>new T.Color(c).convertSRGBToLinear();
@@ -36,7 +36,7 @@
   }
 
   const make={
-    GRID1(){
+    BUS1(){
       const k=kit(),h=5.7,w=2.75;
       [-w,w].forEach(z=>{k.slab(1.5,1.5,0,z,.34);const q=.48,t=.27;
         [[-1,-1],[1,-1],[1,1],[-1,1]].forEach(([a,b])=>k.bar([a*q,.2,z+b*q],[a*t,h,z+b*t],.085,'body'));
@@ -115,13 +115,13 @@
       const o=new T.Mesh(new T.TubeGeometry(new T.QuadraticBezierCurve3(A,M,B),24,r,8),shared.line);o.castShadow=true;conductors.add(o)};
     const ids=EQ.map(e=>e.id);
     for(let i=0;i<ids.length-1;i++){const a=items[ids[i]],b=items[ids[i+1]];PH.forEach((_,p)=>wire(world(ids[i],a.out[p]),world(ids[i+1],b.inp[p]),i===0?.28:0,i===0?.06:ids[i+1]==='T1'?.075:.1))}
-    // Incoming span behind the gantry and the 11 kV cable leaving T1
-    PH.forEach((p,i)=>{const s=items.GRID1.out[i];wire(world('GRID1',[-1.22,s[1]+.35,s[2]]),world('GRID1',[-2.4,s[1]+.5,s[2]]),.02,.06);
+    // Incoming span behind the gantry and the 20 kV cable leaving T1
+    PH.forEach((p,i)=>{const s=items.BUS1.out[i];wire(world('BUS1',[-1.22,s[1]+.35,s[2]]),world('BUS1',[-2.4,s[1]+.5,s[2]]),.02,.06);
       const l=world('T1',items.T1.lv[i]);const z=l[2]*2.1;const c=new T.CatmullRomCurve3([[l[0],l[1],l[2]],[l[0]+1.1,l[1]+.1,z*.8],[l[0]+2.0,l[1]-1.2,z],[l[0]+2.15,1.3,z],[l[0]+2.5,.5,z],[l[0]+4.2,.45,z]].map(p=>new T.Vector3(...p)));const o=new T.Mesh(new T.TubeGeometry(c,60,.12,14),shared.line);o.castShadow=true;conductors.add(o)});
     root.add(conductors);
     return {root,items,conductors,shared,
       paint(id,on,hover){const m=items[id].mats;m.body.color.copy(lin(on?PAL.lime:hover?0xc9e295:PAL.body));m.ins.color.copy(lin(on?PAL.limeIns:hover?0xdcefb8:PAL.ins))},
-anchor(id){const k=items[id];return new T.Vector3(k.g.position.x+(id==='T1'?-.6:0),id==='GRID1'?4.2:id==='T1'?3.2:id==='CT1'?3.7:3,id==='T1'?2:id==='BRK1'?1.6:1.6)}};
+anchor(id){const k=items[id];return new T.Vector3(k.g.position.x+(id==='T1'?-.6:0),id==='BUS1'?4.2:id==='T1'?3.2:id==='CT1'?3.7:3,id==='T1'?2:id==='BRK1'?1.6:1.6)}};
   }
   window.VWBay={build};
 })();

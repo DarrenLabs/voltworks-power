@@ -4,20 +4,20 @@
 (()=>{
   const W=1400,H=990,ROW=330,K=.0214,CX=-1.25;
   const sx=x=>700+(x-CX)/K;                       // world x -> sheet x
-  const MVA=15,HV=66,LV=11,S3=Math.sqrt(3);
+  const MVA=60,HV=150,LV=20,S3=Math.sqrt(3);
   const flc=kv=>Math.round(MVA*1000/(S3*kv));                 // full-load current, A
   const EQ=[
-    {id:'GRID1',tag:'GRID 1',type:'66 kV incoming line',short:'Incoming line',x:-13,specs:[['Voltage','66 kV'],['Phases','3'],['State','Energised']]},
-    {id:'ISO1',tag:'ISO1',type:'Line isolator',short:'Line isolator',x:-8.6,specs:[['Rated voltage','66 kV'],['Rated current','1250 A'],['Drive','Motor operated'],['State','Closed']]},
-    {id:'BRK1',tag:'BRK1',type:'SF6 circuit breaker',short:'Circuit breaker',x:-4.4,specs:[['Rated voltage','66 kV'],['Rated current','1250 A'],['Breaking capacity','25 kA'],['State','Closed']]},
-    {id:'CT1',tag:'CT1',type:'Current transformer',short:'Current transformer',x:-.6,specs:[['Ratio','600/1 A'],['Class','5P20'],['Burden','30 VA']]},
-    {id:'VT1',tag:'VT1',type:'Voltage transformer',short:'Voltage transformer',x:2.4,specs:[['Ratio','66 kV / 110 V'],['Class','0.5'],['Burden','100 VA']]},
-    {id:'ARR1',tag:'ARR1',type:'Surge arrester',short:'Surge arrester',x:5.2,specs:[['Type','ZnO, gapless'],['System voltage','66 kV'],['Discharge current','10 kA, class 2']]},
-    {id:'T1',tag:'T1',type:'Power transformer',short:'Power transformer',x:10.5,specs:[['Rating','15 MVA'],['Voltage','66/11 kV, Dyn11'],['Cooling','ONAN/ONAF'],['Full-load current',Math.round(flc(HV))+' A / '+Math.round(flc(LV))+' A']]},
+    {id:'BUS1',tag:'BUS 1',type:'150 kV busbar 1',short:'Busbar',x:-13,specs:[['Voltage','150 kV'],['Rated current','2000 A'],['State','Energised']]},
+    {id:'ISO1',tag:'ISO1',type:'Busbar isolator',short:'Isolator',x:-8.6,specs:[['Rated voltage','150 kV'],['Rated current','2000 A'],['Drive','Motor operated'],['State','Closed']]},
+    {id:'BRK1',tag:'BRK1',type:'SF6 circuit breaker',short:'Circuit breaker',x:-4.4,specs:[['Rated voltage','150 kV'],['Rated current','3150 A'],['Breaking capacity','40 kA'],['State','Closed']]},
+    {id:'CT1',tag:'CT1',type:'Current transformer',short:'Current transformer',x:-.6,specs:[['Ratio','300/1 A'],['Class','5P20'],['Burden','30 VA']]},
+    {id:'VT1',tag:'VT1',type:'Voltage transformer',short:'Voltage transformer',x:2.4,specs:[['Ratio','150 kV / 110 V'],['Class','0.5'],['Burden','100 VA']]},
+    {id:'ARR1',tag:'ARR1',type:'Surge arrester',short:'Surge arrester',x:5.2,specs:[['Type','ZnO, gapless'],['System voltage','150 kV'],['Discharge current','10 kA, class 3']]},
+    {id:'T1',tag:'T1',type:'Power transformer',short:'Power transformer',x:10.5,specs:[['Rating','60 MVA'],['Voltage','150/20 kV, YNyn0'],['Cooling','ONAN/ONAF'],['Full-load current',Math.round(flc(HV))+' A / '+Math.round(flc(LV))+' A']]},
   ];
   const LINKS=[
-    {a:'GRID1',b:'ISO1',label:'66 kV line'},{a:'ISO1',b:'BRK1',label:'66 kV busbar'},{a:'BRK1',b:'CT1',label:'66 kV busbar'},
-    {a:'CT1',b:'VT1',label:'Voltage tap'},{a:'CT1',b:'T1',label:'66 kV busbar'},{a:'ARR1',b:'T1',label:'Surge protection'},
+    {a:'BUS1',b:'ISO1',label:'150 kV busbar'},{a:'ISO1',b:'BRK1',label:'150 kV busbar'},{a:'BRK1',b:'CT1',label:'150 kV busbar'},
+    {a:'CT1',b:'VT1',label:'Voltage tap'},{a:'CT1',b:'T1',label:'150 kV busbar'},{a:'ARR1',b:'T1',label:'Surge protection'},
     {a:'CT1',b:'BRK1',label:'Trip signal',dash:true},
   ];
   const byId=Object.fromEntries(EQ.map(e=>[e.id,e]));
@@ -36,15 +36,15 @@
     {id:'C1',tag:'C1',kind:'Cable',x:TX+36,y:566},
     {id:'BUSB',tag:'BUS B',kind:'Busbar',x:TX-160,y:679},
   ].map(t=>({...t,w:t.tag.length*11.4+16,h:30}));
-  const rated={ISO1:1250,BRK1:1250,CT1:600,C1:630};
+  const rated={ISO1:2000,BRK1:3150,CT1:300,C1:1250};
 
   function check(cable=rated.C1){
-    const i66=flc(HV),i11=flc(LV),r=(tag,rating,need,ok,rule)=>({tag,rating,need,ok,rule});
+    const iHV=flc(HV),iLV=flc(LV),r=(tag,rating,need,ok,rule)=>({tag,rating,need,ok,rule});
     return {
-      ISO1:r('ISO1','1250 A',i66,1250>=i66,'Rated current at or above full load'),
-      BRK1:r('BRK1','1250 A',i66,1250>=i66,'Rated current at or above full load'),
-      CT1:r('CT1','600/1 A',i66,600>=i66,'Primary rating at or above full load'),
-      C1:r('C1',cable+' A',i11,cable>=i11,'Rated current at or above full load'),
+      ISO1:r('ISO1','2000 A',iHV,2000>=iHV,'Rated current at or above full load'),
+      BRK1:r('BRK1','3150 A',iHV,3150>=iHV,'Rated current at or above full load'),
+      CT1:r('CT1','300/1 A',iHV,300>=iHV,'Primary rating at or above full load'),
+      C1:r('C1',cable+' A',iLV,cable>=iLV,'Rated current at or above full load'),
     };
   }
 
@@ -52,8 +52,8 @@
     const g=(x,y,s)=>`<g transform="translate(${x} ${y})" fill="none" stroke="${INK}" stroke-width="2.6">${s}</g>`;
     let o='';
     const x=Object.fromEntries(EQ.map(e=>[e.id,sx(e.x)]));
-    o+=line(`M${x.GRID1+10} ${ROW}H${x.ISO1-26}M${x.ISO1+26} ${ROW}H${x.BRK1-20}M${x.BRK1+20} ${ROW}H${TX-34}`,HVc);
-    o+=g(x.GRID1,ROW,`<path d="M-26 0H8M-2-9 10 0-2 9M-26-22V22M-34-22V22" stroke="${HVc}"/>`);
+    o+=line(`M${x.BUS1} ${ROW}H${x.ISO1-26}M${x.ISO1+26} ${ROW}H${x.BRK1-20}M${x.BRK1+20} ${ROW}H${TX-34}`,HVc);
+    o+=g(x.BUS1,ROW,`<path d="M0-52V34" stroke="${HVc}" stroke-width="7"/>`);
     o+=g(x.ISO1,ROW,'<circle cx="-26" r="4.5" fill="#fff"/><circle cx="26" r="4.5" fill="#fff"/><path d="M-22-2 25-3M0-3V-26M-9-26H9"/>');
     o+=g(x.BRK1,ROW,'<rect x="-20" y="-20" width="40" height="40" fill="#fff"/><path d="m-20-20 40 40m0-40-40 40"/>');
     o+=g(x.CT1,ROW,'<circle r="17"/><path d="M0 17V34M-7 26 7 20M-7 33 7 27"/>');
@@ -63,7 +63,7 @@
     // Power transformer: HV winding at the row, LV winding below it
     o+=line(`M${TX-34} ${ROW}H${TX}V${ROW+30}`,HVc);
     o+=g(TX,ROW+58,'<circle r="28" fill="#fff"/>')+g(TX,ROW+96,'<circle r="28"/>');
-    o+=g(TX,ROW+58,'<path d="M-10 6 0-10 10 6Z"/>')+g(TX,ROW+100,'<path d="M0 0V12M0 0-10-8M0 0 10-8"/>');
+    o+=g(TX,ROW+58,'<path d="M0 0V12M0 0-10-8M0 0 10-8"/>')+g(TX,ROW+100,'<path d="M0 0V12M0 0-10-8M0 0 10-8"/>');
     o+=line(`M${TX} ${ROW+124}V520M${TX} 612V700M${TX-190} 700H${TX+70}`,LVc)+line(`M${TX} 520V612`,LVc,'stroke-dasharray="12 6"');
     o+=g(TX,520,`<path d="M-9 0H9L0 14Z" fill="${LVc}" stroke="${LVc}"/>`)+g(TX,612,`<path d="M-9 0H9L0-14Z" fill="${LVc}" stroke="${LVc}"/>`);
     [-150,-60,30].forEach(d=>{o+=line(`M${TX+d} 700V734`,LVc)+g(TX+d,740,`<path d="M-7-6 0 8 7-6Z" fill="${LVc}" stroke="${LVc}"/>`)});
@@ -73,9 +73,9 @@
     o+=g(x.BRK1,356,`<path d="M-6 8 0-4 6 8Z" fill="${CTL}" stroke="${CTL}"/>`)+relay(CT,523)+relay(CT+190,523)+relay(TX-150,443)+g(TX,482,'<circle r="11" stroke-width="2"/>');
     // Ratings under each symbol
     const small=(x0,y,s)=>txt(x0,y,s,12,'fill="#4b4f57"');
-    o+=small(x.GRID1,ROW+44,'66 kV 3PH')+small(x.ISO1,ROW+34,'66 kV')+small(x.ISO1,ROW+50,'1250 A')+small(x.BRK1-52,ROW+44,'1250 A')+small(x.BRK1-52,ROW+60,'25 kA');
-    o+=small(x.CT1+48,ROW+34,'600/1 A')+small(x.CT1+48,ROW+50,'5P20')+small(x.VT1+58,403,'66 kV /')+small(x.VT1+58,419,'110 V')+small(x.ARR1+46,403,'ZnO')+small(x.ARR1+46,419,'10 kA');
-    o+=small(TX+66,ROW+68,'15 MVA')+small(TX+66,ROW+84,'66/11 kV')+small(TX+66,ROW+100,'Dyn11')+small(TX+38,ROW+268,'630 A')+small(TX+100,704,'11 kV');
+    o+=small(x.BUS1,ROW+54,'150 kV 3PH')+small(x.ISO1,ROW+34,'150 kV')+small(x.ISO1,ROW+50,'2000 A')+small(x.BRK1-52,ROW+44,'3150 A')+small(x.BRK1-52,ROW+60,'40 kA');
+    o+=small(x.CT1+48,ROW+34,'300/1 A')+small(x.CT1+48,ROW+50,'5P20')+small(x.VT1+58,403,'150 kV /')+small(x.VT1+58,419,'110 V')+small(x.ARR1+46,403,'ZnO')+small(x.ARR1+46,419,'10 kA');
+    o+=small(TX+66,ROW+68,'60 MVA')+small(TX+66,ROW+84,'150/20 kV')+small(TX+66,ROW+100,'YNyn0')+small(TX+44,ROW+268,'1250 A')+small(TX+100,704,'20 kV');
     return o;
   }
 
@@ -97,12 +97,12 @@
   function body(){
     let o=frame()+symbols();
     o+=TAGS.map(t=>txt(t.x,t.y+6.5,t.tag,19,'font-weight="500"')).join('');
-    o+=table(26,745,[90,190,170,120],[['Tag','Equipment','Rating','State'],['GRID 1','66 kV incoming line','66 kV, 3 phase','Energised'],['ISO1','Line isolator','66 kV, 1250 A','Closed'],['BRK1','SF6 circuit breaker','1250 A, 25 kA','Closed'],['CT1','Current transformer','600/1 A, 5P20','In service'],['VT1','Voltage transformer','66 kV / 110 V','In service'],['ARR1','Surge arrester','10 kA, ZnO','In service'],['T1','Power transformer','15 MVA, 66/11 kV','Energised']]);
-    o+=table(26,907,[90,190,170,120],[['Tag','Cable','Rating','Route'],['C1','11 kV, T1 to BUS B','630 A','Ducts'],['BUS B','11 kV switchboard','1250 A','Indoor']]);
+    o+=table(26,745,[90,190,170,120],[['Tag','Equipment','Rating','State'],['BUS 1','150 kV busbar 1','150 kV, 2000 A','Energised'],['ISO1','Busbar isolator','150 kV, 2000 A','Closed'],['BRK1','SF6 circuit breaker','3150 A, 40 kA','Closed'],['CT1','Current transformer','300/1 A, 5P20','In service'],['VT1','Voltage transformer','150 kV / 110 V','In service'],['ARR1','Surge arrester','10 kA, ZnO','In service'],['T1','Power transformer','60 MVA, 150/20 kV','Energised']]);
+    o+=table(26,907,[90,190,170,120],[['Tag','Cable','Rating','Route'],['C1','20 kV, T1 to BUS B','1250 A','Trench'],['BUS B','20 kV switchboard','2500 A','Indoor']]);
     o+=table(610,850,[80,250],[['Relay','Function'],['50/51','Overcurrent, trips BRK1'],['87T','T1 differential'],['63','T1 Buchholz'],['Note','Sample drawing, not for construction'],['State','Simulated']]);
     const x=960,y=812,w=W-26-x,h=H-26-y;
     o+=`<g fill="none" stroke="${INK}" stroke-width="1.8"><rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#fff"/><path d="M${x} ${y+46}h${w}M${x} ${y+106}h${w}M${x+140} ${y+106}v${h-106}M${x+280} ${y+106}v${h-106}"/></g>`;
-    o+=`<text x="${x+14}" y="${y+30}" font-size="18" font-weight="600">VoltWorks</text><text x="${x+14}" y="${y+72}" font-size="15" font-weight="500">66 kV line bay 1 and T1</text><text x="${x+14}" y="${y+93}" font-size="12.5">Single-line diagram</text>`;
+    o+=`<text x="${x+14}" y="${y+30}" font-size="18" font-weight="600">VoltWorks</text><text x="${x+14}" y="${y+72}" font-size="15" font-weight="500">150 kV transformer bay T1</text><text x="${x+14}" y="${y+93}" font-size="12.5">Single-line diagram</text>`;
     [['Sheet','E101'],['Scale','NTS'],['Rev','C']].forEach(([a,b],i)=>{o+=`<text x="${x+14+140*i}" y="${y+122}" font-size="10.5" fill="#666">${a}</text><text x="${x+14+140*i}" y="${y+143}" font-size="15" font-weight="500">${b}</text>`});
     return o;
   }

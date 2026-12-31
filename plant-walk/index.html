@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>VoltWorks Plant Walk</title>
-<meta name="description" content="Walk a 66/11 kV substation that rises from its own single-line diagram. Trace the power path in X-Ray, open the drawing and inspect each device.">
+<meta name="description" content="Walk a full 150/20 kV outdoor substation. Trace the power path in X-Ray, operate the breaker and isolators, and open the drawings.">
 <meta name="theme-color" content="#06141f">
 <link rel="icon" type="image/svg+xml" href="../assets/site/mark.svg">
 <link rel="stylesheet" href="walk.css">
@@ -21,27 +21,27 @@
 <header>
   <a class="brand" href="../" aria-label="VoltWorks home"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#dcf794"/><path d="M18.4 5.6 8.6 18h6.2l-1.4 8.4L23.4 14h-6.3z" fill="#0c1d29"/></svg><b>VoltWorks</b><span>Plant Walk</span></a>
   <div id="search" role="search"><input type="search" placeholder="Find equipment or tag    /" aria-label="Find equipment or tag" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="hits"><div id="hits" role="listbox" hidden></div></div>
-  <button id="xray" type="button" aria-pressed="false" title="X-Ray (X)">X-Ray</button>
-  <button id="plans" type="button" aria-pressed="false" title="Hold M to compare"><span>Drawing <kbd>M</kbd></span></button>
-  <button id="live" type="button" aria-pressed="false" title="Simulated readings (L)"><i></i>Live Data</button>
-  <button id="fly" type="button" title="Switch between walking and flying (F)">Fly · F</button>
-  <button id="full" type="button" title="Hide the interface (C)" aria-label="Hide the interface"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button>
+  <button id="playTour" type="button">Tour</button>
+  <button id="helpBtn" type="button" aria-label="Help">?</button>
 </header>
 <div id="pins"></div>
 <div id="cross" aria-hidden="true"></div>
 <svg id="lead" aria-hidden="true"><polyline/><circle r="5"/><circle r="9"/></svg>
 <div id="callout" hidden></div>
 <div id="studio" hidden></div>
-<div class="card" id="map"><button class="fold" type="button" aria-expanded="true">Site map<span>–</span></button><canvas width="410" height="300" role="img" aria-label="Site map. Click to move there."></canvas></div>
-<div class="card" id="inview"><button class="fold" type="button" aria-expanded="true">In view · E101<span>–</span></button><div class="body"><button class="thumb" type="button" aria-label="Open drawing E101"></button><b></b><small></small></div></div>
-<div id="actions"><button id="enter" type="button">Step inside ↗</button><button id="playTour" type="button">▶ Tour · 30s</button></div>
+<div class="card" id="map"><button class="fold" type="button" aria-expanded="true">Go to<span>–</span></button><div id="spots"></div><canvas width="380" height="418" role="img" aria-label="Map of the yard. Click to move there."></canvas><button id="fly" type="button" aria-pressed="false" title="Walk or fly (F)">Fly</button></div>
+<nav id="modes" aria-label="Mode"><button type="button" data-mode="walk" aria-pressed="true">Walk</button><button type="button" data-mode="xray" aria-pressed="false">X-Ray</button><button type="button" data-mode="operate" aria-pressed="false">Operate</button><button type="button" data-mode="plan" aria-pressed="false">Drawing</button></nav>
+<section id="help" hidden aria-label="Help"><div class="top"><b>How it works</b><button class="x" type="button" aria-label="Close help">×</button></div>
+  <dl><dt>Walk</dt><dd>Look around and click any equipment to read about it.</dd><dt>X-Ray</dt><dd>Follow the power path, a protection trip or the cooling oil.</dd><dt>Operate</dt><dd>Open and close the switches of the T1 bay. Wrong moves are blocked, with the reason.</dd><dt>Drawing</dt><dd>The single-line diagram and the layout plan of this yard.</dd></dl>
+  <p class="keys"><kbd>W A S D</kbd> move <kbd>Shift</kbd> run <kbd>F</kbd> fly <kbd>X</kbd> X-Ray <kbd>O</kbd> operate <kbd>M</kbd> drawing <kbd>/</kbd> search <kbd>H</kbd> back to start <kbd>C</kbd> hide the interface</p>
+  <button id="replay" type="button">Replay the intro</button></section>
 <aside id="info" hidden aria-label="Equipment details"></aside>
 <section id="sheet" hidden aria-label="Drawing E101">
-  <div class="tools"><b>E101</b><span>66 kV line bay 1 and T1</span><button type="button" id="print">Print or PDF ↗</button><button type="button" id="fit">Fit</button><button type="button" id="closeSheet" aria-label="Close drawing">×</button></div>
+  <div class="tools"><button type="button" data-s="E101" aria-pressed="true">Single line</button><button type="button" data-s="E102" aria-pressed="false">Layout plan</button><i></i><button type="button" id="print">Print or PDF</button><button type="button" id="fit">Fit</button><button type="button" id="closeSheet" aria-label="Close drawing">×</button></div>
   <div id="paperWrap"><div id="paper"></div></div>
 </section>
 <div id="dock" hidden></div>
-<footer><div><strong>Bay 1 and T1</strong><small>66/11 kV SUBSTATION &nbsp; / &nbsp; SAMPLE LAYOUT</small></div><div id="guide">WASD move · Space jump · Shift sprint · Drag to look · Click to inspect · Hold M for drawing · H home</div></footer>
+<footer><div id="guide">WASD walk · Shift run · Drag to look · Click equipment</div></footer>
 <div id="joy" aria-hidden="true"><i></i></div>
 <div id="tour" hidden></div>
 <div id="load" role="status">Loading Plant Walk…</div>

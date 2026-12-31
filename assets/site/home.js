@@ -76,7 +76,7 @@ function make3D(){
   el3.addEventListener('pointerleave',()=>{if(hovered){hovered=null;paint()}});
   function paint(){EQ.forEach(e=>bay.paint(e.id,e.id===selected,e.id===hovered));dirty=true}
 
-  shots();theme();$('loading').remove();stage.append(el3);el3.setAttribute('role','img');el3.setAttribute('aria-label','3D model of a 66 kV line bay and power transformer');
+  shots();theme();$('loading').remove();stage.append(el3);el3.setAttribute('role','img');el3.setAttribute('aria-label','3D model of a 150 kV transformer bay and power transformer');
   new ResizeObserver(resize).observe(stage);resize();paint();
   new IntersectionObserver(([e])=>{inView=e.isIntersecting;dirty=true}).observe(stage);
   document.addEventListener('vw-theme',theme);requestAnimationFrame(tick);
@@ -92,10 +92,10 @@ EQ.forEach(e=>{const b=document.createElement('button');b.type='button';b.datase
   const y=e.id==='T1'?S.ROW+77:S.ROW;b.style.cssText=`left:${S.sx(e.x)/S.W*100}%;top:${y/S.H*100}%;width:${(e.id==='T1'?150:96)/S.W*100}%;aspect-ratio:1`;b.onclick=()=>e.id===selected?openCard(e.id):select(e.id);art.append(b)});
 
 /* ---------- Connections view ---------- */
-const NODE={GRID1:[.05,.62],ISO1:[.225,.62],BRK1:[.4,.62],CT1:[.58,.62],VT1:[.58,.2],T1:[.775,.2],ARR1:[.95,.62]};
+const NODE={BUS1:[.05,.62],ISO1:[.225,.62],BRK1:[.4,.62],CT1:[.58,.62],VT1:[.58,.2],T1:[.775,.2],ARR1:[.95,.62]};
 function drawFlow(){
   const f=$('flow'),w0=f.clientWidth,h=f.clientHeight,w=Math.min(w0-(w0<650?34:90),780),ox=(w0-w)/2,r=w0<650?24:37,P=Object.fromEntries(Object.entries(NODE).map(([k,[x,y]])=>[k,[ox+(x-.02)*w,y*h]])),q=14,g=r+5;
-  const edges=[['GRID1','ISO1'],['ISO1','BRK1'],['BRK1','CT1'],['CT1','T1'],['CT1','VT1'],['T1','ARR1'],['CT1','BRK1','dash'],['T1','BUSB']];
+  const edges=[['BUS1','ISO1'],['ISO1','BRK1'],['BRK1','CT1'],['CT1','T1'],['CT1','VT1'],['T1','ARR1'],['CT1','BRK1','dash'],['T1','BUSB']];
   const round=(...pts)=>{let d=`M${pts[0]}`;for(let i=1;i<pts.length-1;i++){const [a,b,c]=[pts[i-1],pts[i],pts[i+1]],n=(u,v)=>{const l=Math.hypot(v[0]-u[0],v[1]-u[1]);const k=Math.min(q,l/2)/l;return [u[0]+(v[0]-u[0])*k,u[1]+(v[1]-u[1])*k]};d+=`L${n(b,a)}Q${b} ${n(b,c)}`}return d+`L${pts[pts.length-1]}`};
   const low=.93*h,mid=(P.CT1[0]+P.T1[0])/2;
   const paths={
@@ -107,12 +107,12 @@ function drawFlow(){
   edges.sort((a,b)=>(a.includes(selected))-(b.includes(selected))).forEach(([a,b,k])=>{const d=paths[a+b+(k||'')]||`M${P[a][0]+r} ${P[a][1]}H${P[b][0]-g}`;s+=`<path class="${k||''} ${a===selected||b===selected?'on':''}" d="${d}" marker-end="url(#ar)"/>`});
   f.innerHTML=s+'</svg>'+EQ.map(e=>`<button type="button" data-id="${e.id}" aria-pressed="${e.id===selected}" aria-label="${e.tag}, ${e.type}" style="left:${P[e.id][0]}px;top:${P[e.id][1]}px">${thumbs[e.id]?`<img alt="" src="${thumbs[e.id][+(e.id===selected)]}">`:''}</button>`).join('')
     +EQ.map(e=>{const [x,y]=P[e.id],up={VT1:[-r-24,0],T1:[r*.2+18,r+13],BRK1:[-r*.6-14,r+12],CT1:[r*.6+14,r+12]}[e.id]||[0,r+17];return `<span style="left:${x+up[0]}px;top:${y+up[1]}px">${e.tag}</span>`}).join('')
-    +`<em style="left:${(P.BRK1[0]+P.CT1[0])/2}px;top:${low-12}px">Trip, 50/51</em><em style="left:${P.ARR1[0]-r*.4-26}px;top:${low+13}px">11 kV BUS B</em>`;
+    +`<em style="left:${(P.BRK1[0]+P.CT1[0])/2}px;top:${low-12}px">Trip, 50/51</em><em style="left:${P.ARR1[0]-r*.4-26}px;top:${low+13}px">20 kV BUS B</em>`;
 }
 $('flow').addEventListener('click',e=>{const b=e.target.closest('button');if(b){select(b.dataset.id);openCard(b.dataset.id)}});
 
 /* ---------- Tag label with its leader line ---------- */
-const OFF={GRID1:[64,-34],ISO1:[-6,-98],BRK1:[34,-104],CT1:[30,-104],VT1:[34,-112],ARR1:[-20,-122],T1:[-150,-92]};
+const OFF={BUS1:[64,-34],ISO1:[-6,-98],BRK1:[34,-104],CT1:[30,-104],VT1:[34,-112],ARR1:[-20,-122],T1:[-150,-92]};
 function callout(){
   if(view==='flow')return;
   const pill=$('tagpill'),lead=$('lead');let a,o;
